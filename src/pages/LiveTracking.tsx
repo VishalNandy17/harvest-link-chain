@@ -36,6 +36,7 @@ import {
   loadTrackedLots,
   saveTrackedLots,
 } from '@/lib/trackingStore';
+import { downloadVerificationCertificate } from '@/lib/certificate';
 
 const HANDOVER_12_FIELDS = [
   'Sender Identity',
@@ -253,6 +254,31 @@ export default function LiveTracking() {
           <Button variant="outline" size="sm" onClick={handleExportAuditTrail}>
             <Download size={14} className="mr-1.5" />
             Export Audit JSON
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              if (!selectedLot) return;
+              downloadVerificationCertificate({
+                lotId: selectedLot.lotId,
+                productName: `${selectedLot.commodity} (${selectedLot.variety})`,
+                quantity: `${selectedLot.quantityRecKg} kg`,
+                source: `${selectedLot.originName} -> ${selectedLot.depotName} -> ${selectedLot.fpsName}`,
+                purchaseDate: selectedLot.checkpoints[selectedLot.checkpoints.length - 1]?.timestamp || new Date().toLocaleDateString(),
+                commitmentHash: selectedLot.commitmentHash,
+                farmTx: selectedLot.checkpoints[0]?.txHash,
+                distributorTx: selectedLot.checkpoints[1]?.txHash,
+                retailTx: selectedLot.checkpoints[2]?.txHash,
+              });
+              toast({
+                title: 'Certificate Downloaded',
+                description: `Verification certificate saved for ${selectedLot.lotId}.`,
+              });
+            }}
+          >
+            <FileCheck2 size={14} className="mr-1.5" />
+            Download Certificate
           </Button>
           <Button variant="outline" size="sm" onClick={handleResetDemo}>
             <RotateCcw size={14} className="mr-1.5" />
