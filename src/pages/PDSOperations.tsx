@@ -3,6 +3,7 @@ import { ethers } from 'ethers';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/lib/types';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -135,6 +136,17 @@ const PDSOperations = () => {
           </section>
         </CardContent>
       </Card>}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card/70 px-4 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white">On-Chain (MetaMask / Sepolia)</Badge>
+          <span className="text-muted-foreground">Custody, Warehouse, Allocation, Redemption, Verify/Recall — write verified state to Ethereum.</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline" className="border-amber-500 text-amber-700 bg-amber-50">Off-Chain (Control Loop &amp; DB)</Badge>
+          <span className="text-muted-foreground">Recon (G1), Offline (G2), Evidence (G3), GAT AI (VI) — local hash-chain &amp; advisory review signals.</span>
+        </div>
+      </div>
 
       <Tabs defaultValue="custody">
         <TabsList className="grid h-auto w-full grid-cols-3 gap-1 md:grid-cols-9">

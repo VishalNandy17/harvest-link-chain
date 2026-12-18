@@ -11,7 +11,9 @@ import {
   AnomalyPrediction,
   BenchmarkMetrics,
 } from '@/lib/gatAnomalyEngine';
-import { BrainCircuit, Play, Network, AlertTriangle, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { BrainCircuit, Play, Network, AlertTriangle, ShieldCheck, CheckCircle2, Radio } from 'lucide-react';
+import { loadTrackedLots } from '@/lib/trackingStore';
+import gatTrainingResults from '../../../data/audit_calibrated_pds/gat_training_results.json';
 
 export const GatAnalyticsTab: React.FC = () => {
   const [nodes, setNodes] = useState<SupplyChainNode[]>([]);
@@ -20,8 +22,74 @@ export const GatAnalyticsTab: React.FC = () => {
   const [benchmarks, setBenchmarks] = useState<BenchmarkMetrics[]>([]);
   const [selectedPrediction, setSelectedPrediction] = useState<AnomalyPrediction | null>(null);
   const [decisionThreshold, setDecisionThreshold] = useState<number>(0.55);
+  const [dataSource, setDataSource] = useState<'live' | 'synthetic'>('live');
 
   const loadData = () => {
+    if (dataSource === 'live') {
+      const liveLots = loadTrackedLots();
+      const nodeMap = new Map<string, SupplyChainNode>();
+      const liveEdges: SupplyChainEdge[] = [];
+
+      liveLots.forEach((lot) => {
+        const srcId = lot.originName.slice(0, 18);
+        const dstId = lot.fpsName.slice(0, 18);
+        if (!nodeMap.has(srcId)) {
+          nodeMap.set(srcId, {
+            id: srcId,
+            name: lot.originName,
+            type: 'procurement',
+            currentStock: lot.quantityDispKg,
+            inboundTotal: lot.quantityDispKg,
+            outboundTotal: lot.quantityDispKg,
+            recentDiscrepancyRatio: (lot.quantityDispKg - lot.quantityRecKg) / Math.max(lot.quantityDispKg, 1),
+            pendingEventCount: lot.offlineQueued ? 1 : 0,
+          });
+        }
+        if (!nodeMap.has(dstId)) {
+          nodeMap.set(dstId, {
+            id: dstId,
+            name: lot.fpsName,
+            type: 'fps',
+            currentStock: lot.quantityRecKg,
+            inboundTotal: lot.quantityRecKg,
+            outboundTotal: 0,
+            recentDiscrepancyRatio: (lot.quantityDispKg - lot.quantityRecKg) / Math.max(lot.quantityDispKg, 1),
+            pendingEventCount: lot.offlineQueued ? 1 : 0,
+          });
+        }
+
+        const d_ij = lot.quantityDispKg - lot.quantityRecKg;
+        const r_ij = d_ij / Math.max(lot.quantityDispKg, 1);
+        const tau = Math.max(5.0, 0.01 * lot.quantityDispKg);
+        liveEdges.push({
+          id: lot.lotId,
+          sourceId: srcId,
+          targetId: dstId,
+          lotId: lot.lotId,
+          dispatchQty: lot.quantityDispKg,
+          receivedQty: lot.quantityRecKg,
+          quantityGap: d_ij,
+          relativeGap: r_ij,
+          deliveryDurationHours: Math.max(1, lot.etaMinutes / 10),
+          evidenceCompleteness: lot.evidenceCompletenessCe,
+          timestamp: Date.now(),
+          contractValid: lot.hybridDecision !== 'REJECT',
+          ruleFlag: Math.abs(d_ij) > tau,
+          syntheticAnomalyFamily: lot.hybridDecision === 'REVIEW' ? 'A7' : undefined,
+          groundTruthAnomaly: lot.hybridDecision === 'REVIEW',
+        });
+      });
+
+      const liveNodes = Array.from(nodeMap.values());
+      setNodes(liveNodes);
+      setEdges(liveEdges);
+      const preds = runEdgeAwareGAT(liveNodes, liveEdges, decisionThreshold);
+      setPredictions(preds);
+      setBenchmarks(evaluateModelBaselines(liveEdges, liveNodes));
+      if (preds.length > 0) setSelectedPrediction(preds[0]);
+      return;
+    }
+
     const data = generateSyntheticSupplyChainDataset(25);
     setNodes(data.nodes);
     setEdges(data.edges);
@@ -29,7 +97,7 @@ export const GatAnalyticsTab: React.FC = () => {
     const preds = runEdgeAwareGAT(data.nodes, data.edges, decisionThreshold);
     setPredictions(preds);
 
-    const bms = evaluateModelBaselines(data.edges);
+    const bms = evaluateModelBaselines(data.edges, data.nodes);
     setBenchmarks(bms);
 
     if (preds.length > 0) {
@@ -39,7 +107,7 @@ export const GatAnalyticsTab: React.FC = () => {
 
   useEffect(() => {
     loadData();
-  }, [decisionThreshold]);
+  }, [decisionThreshold, dataSource]);
 
   return (
     <div className="space-y-6">
@@ -56,7 +124,16 @@ export const GatAnalyticsTab: React.FC = () => {
                 Synthetic demonstration over the transfer graph. One severe-shortfall scenario is anchored to a CAG-audited Karnataka PDS stock discrepancy; other injected attacks and normal measurement noise remain simulated. This view is not a trained model or validation on real shipment data.
               </CardDescription>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant={dataSource === 'live' ? 'default' : 'outline'}
+                onClick={() => setDataSource(dataSource === 'live' ? 'synthetic' : 'live')}
+                className={dataSource === 'live' ? 'bg-emerald-700 hover:bg-emerald-800' : ''}
+              >
+                <Radio className="mr-1 h-3 w-3" />
+                {dataSource === 'live' ? 'Source: Live Tracked Lots' : 'Source: 25-Node Synthetic'}
+              </Button>
               <span className="text-xs text-muted-foreground">Threshold &theta;*:</span>
               <select
                 className="h-8 rounded border bg-background px-2 text-xs"
@@ -222,14 +299,14 @@ export const GatAnalyticsTab: React.FC = () => {
         </Card>
       </div>
 
-      {/* Model Baselines Comparison Table (Section IX-D) */}
+      {/* PyTorch Trained Benchmark Comparison Table (Audit-Calibrated Synthetic PDS Graph) */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Heuristic comparison on synthetic scenarios (not an empirical benchmark)
+            PyTorch Model Benchmark on Audit-Calibrated Synthetic PDS Graph (Chronological Test Split, n={gatTrainingResults.split_counts.test})
           </CardTitle>
           <CardDescription className="text-xs">
-            These rows are fixed hand-written scoring rules evaluated on injected examples. No models are trained and there are no leakage-safe data splits in this demo.
+            Trained in PyTorch (`scripts/train_edge_gat.py`) on `data/audit_calibrated_pds/` (3,564 train / 1,188 val / 1,188 test edges) with zero future leakage. Labels A1–A8 are synthetic (`is_synthetic_labels: true`).
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -237,7 +314,7 @@ export const GatAnalyticsTab: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b text-muted-foreground">
-                  <th className="py-2">Model Baseline</th>
+                  <th className="py-2">Model</th>
                   <th className="py-2">Precision</th>
                   <th className="py-2">Recall</th>
                   <th className="py-2">F1-Score</th>
@@ -247,30 +324,44 @@ export const GatAnalyticsTab: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {benchmarks.map((bm, idx) => (
-                  <tr
-                    key={bm.modelName}
-                    className={`border-b ${
-                      bm.modelName.includes('Proposed')
-                        ? 'bg-primary/5 font-bold text-primary'
-                        : 'hover:bg-muted/30'
-                    }`}
-                  >
-                    <td className="py-2 font-medium">{bm.modelName}</td>
-                    <td className="py-2 font-mono">{(bm.precision * 100).toFixed(1)}%</td>
-                    <td className="py-2 font-mono">{(bm.recall * 100).toFixed(1)}%</td>
-                    <td className="py-2 font-mono">{(bm.f1Score * 100).toFixed(1)}%</td>
-                    <td className="py-2 font-mono">{(bm.prAuc * 100).toFixed(1)}%</td>
-                    <td className="py-2 font-mono">{(bm.falseAlertRate * 100).toFixed(1)}%</td>
-                    <td className="py-2 font-mono">{(bm.accuracy * 100).toFixed(1)}%</td>
-                  </tr>
-                ))}
+                {Object.entries(gatTrainingResults.test_benchmark).map(([modelName, m]: [string, any]) => {
+                  const total = (m.tp || 0) + (m.fp || 0) + (m.tn || 0) + (m.fn || 0);
+                  const acc = total > 0 ? ((m.tp + m.tn) / total) : 0;
+                  return (
+                    <tr
+                      key={modelName}
+                      className={`border-b ${
+                        modelName.includes('Proposed')
+                          ? 'bg-primary/5 font-bold text-primary'
+                          : 'hover:bg-muted/30'
+                      }`}
+                    >
+                      <td className="py-2 font-medium">{modelName}</td>
+                      <td className="py-2 font-mono">{(m.precision * 100).toFixed(2)}%</td>
+                      <td className="py-2 font-mono">{(m.recall * 100).toFixed(2)}%</td>
+                      <td className="py-2 font-mono">{(m.f1 * 100).toFixed(2)}%</td>
+                      <td className="py-2 font-mono">{(m.pr_auc * 100).toFixed(2)}%</td>
+                      <td className="py-2 font-mono">{(m.far * 100).toFixed(2)}%</td>
+                      <td className="py-2 font-mono">{(acc * 100).toFixed(2)}%</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-[11px] text-muted-foreground">
-            * These values are illustrative outputs of hand-coded rules, not learned-model results. The displayed PR-AUC is a weighted proxy, not average precision from a precision-recall curve. Do not cite this table as experimental evidence.
-          </p>
+          <div className="mt-4">
+            <p className="mb-2 text-xs font-semibold text-muted-foreground">Ablation Study (Edge-Aware GAT)</p>
+            <div className="grid gap-2 md:grid-cols-3">
+              {Object.entries(gatTrainingResults.ablation_study).map(([abName, m]: [string, any]) => (
+                <div key={abName} className="rounded border bg-muted/20 p-2.5 text-xs">
+                  <div className="font-medium">{abName.replace('Ablation: ', '')}</div>
+                  <div className="mt-1 font-mono text-[11px] text-muted-foreground">
+                    P: {(m.precision * 100).toFixed(1)}% · R: {(m.recall * 100).toFixed(1)}% · F1: {(m.f1 * 100).toFixed(1)}% · PR-AUC: {(m.pr_auc * 100).toFixed(1)}%
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>

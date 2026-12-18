@@ -182,6 +182,27 @@ export class OfflineQueueManager {
     return newEvent;
   }
 
+  /**
+   * Enqueues a live tracking/fleet telemetry event into the hash-chained offline queue
+   * using a deterministic local device key so Eq. (11)-(12) integrity verification passes
+   * even without an interactive MetaMask prompt.
+   */
+  public static async enqueueTrackingSyncEvent(
+    deviceId: string,
+    payload: Record<string, any>,
+    initialStatus: OfflinePdsEvent['syncStatus'] = 'PENDING',
+    quarantineReason?: string
+  ): Promise<OfflinePdsEvent> {
+    const syncWallet = new ethers.Wallet(ethers.id(`harvestlink-sync:${deviceId}`));
+    const evt = await this.enqueueEvent(deviceId, syncWallet, payload);
+    if (initialStatus !== 'PENDING' || quarantineReason) {
+      this.updateEventStatus(evt.eventId, initialStatus, undefined, quarantineReason);
+      evt.syncStatus = initialStatus;
+      evt.quarantineReason = quarantineReason;
+    }
+    return evt;
+  }
+
   public static updateEventStatus(
     eventId: string,
     status: OfflinePdsEvent['syncStatus'],

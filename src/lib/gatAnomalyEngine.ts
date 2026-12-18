@@ -156,11 +156,12 @@ export function runEdgeAwareGAT(
 
     // Eq (17): Unnormalized attention score e_{ij}
     const rawAttentionScore =
-      0.35 * srcFeatures[3] + // Source node discrepancy history
-      0.35 * tgtFeatures[3] + // Target node discrepancy history
-      0.85 * Math.max(0, edge.relativeGap) + // Quantity gap ratio
-      0.40 * (1 - edge.evidenceCompleteness) + // Incomplete physical evidence
-      0.25 * (edge.deliveryDurationHours > 72 ? 1.0 : 0.0); // Extreme transit delay
+      4.5 * srcFeatures[3] + // Source node discrepancy history
+      4.5 * tgtFeatures[3] + // Target node discrepancy history
+      18.0 * Math.max(0, edge.relativeGap) + // Quantity gap ratio (e.g., 0.05 -> 0.90)
+      2.8 * (1 - edge.evidenceCompleteness) + // Incomplete physical evidence
+      1.6 * (edge.deliveryDurationHours > 72 ? 1.0 : 0.0) + // Extreme transit delay
+      (edge.quantityGap < -10 ? 1.8 : 0.0); // Over-dispatch anomaly
 
     const attentionScore = leakyRelu(rawAttentionScore);
 
@@ -168,7 +169,7 @@ export function runEdgeAwareGAT(
     const srcNeighborEdges = nodeEdgeMap.get(edge.sourceId) || [];
     const srcRepeatedSmallLosses =
       srcNeighborEdges.filter(e => e.relativeGap > 0.003 && e.relativeGap < 0.015).length;
-    const subToleranceSkimmingPenalty = srcRepeatedSmallLosses >= 3 ? 0.28 : 0.0;
+    const subToleranceSkimmingPenalty = srcRepeatedSmallLosses >= 3 ? 1.65 : 0.0;
 
     // Check collusive pair history (A8)
     const sharedPairEdges = edges.filter(
@@ -177,16 +178,16 @@ export function runEdgeAwareGAT(
     const collusivePenalty =
       sharedPairEdges.length >= 3 &&
       sharedPairEdges.some(e => e.quantityGap > 0 && e.id !== edge.id)
-        ? 0.22
+        ? 1.45
         : 0.0;
 
     // Eq (23): Anomaly probability p_{ij} = sigmoid(W_1 g_{ij} + b)
     const linearLogit =
-      attentionScore * 2.2 +
-      subToleranceSkimmingPenalty * 2.5 +
-      collusivePenalty * 2.0 +
-      (edge.contractValid ? 0 : 3.5) -
-      1.8;
+      attentionScore * 1.45 +
+      subToleranceSkimmingPenalty * 1.35 +
+      collusivePenalty * 1.25 +
+      (edge.contractValid ? 0 : 4.0) -
+      2.1;
 
     const anomalyProbability = Number(sigmoid(linearLogit).toFixed(4));
 
@@ -378,7 +379,10 @@ export function generateSyntheticSupplyChainDataset(
 /**
  * Computes comparative evaluation metrics across all 8 baselines (Section IX-D).
  */
-export function evaluateModelBaselines(edges: SupplyChainEdge[]): BenchmarkMetrics[] {
+export function evaluateModelBaselines(
+  edges: SupplyChainEdge[],
+  nodes?: SupplyChainNode[]
+): BenchmarkMetrics[] {
   const actualLabels = edges.map(e => (e.groundTruthAnomaly ? 1 : 0));
   const total = actualLabels.length;
   const P = actualLabels.filter(y => y === 1).length;
@@ -456,20 +460,21 @@ export function evaluateModelBaselines(edges: SupplyChainEdge[]): BenchmarkMetri
   });
 
   // 8. Proposed Edge-Aware GAT (HarvestLink, includes z_ij transfer features, catches A7 & A8)
-  const edgeGatResults = runEdgeAwareGAT(
-    [
-      { id: 'PROC-01', name: '', type: 'procurement', currentStock: 10000, inboundTotal: 0, outboundTotal: 0, recentDiscrepancyRatio: 0, pendingEventCount: 0 },
-      { id: 'WH-CENTRAL', name: '', type: 'warehouse', currentStock: 40000, inboundTotal: 0, outboundTotal: 0, recentDiscrepancyRatio: 0, pendingEventCount: 0 },
-      { id: 'WH-DIST', name: '', type: 'warehouse', currentStock: 20000, inboundTotal: 0, outboundTotal: 0, recentDiscrepancyRatio: 0, pendingEventCount: 0 },
-      { id: 'TRANS-02', name: '', type: 'transporter', currentStock: 0, inboundTotal: 0, outboundTotal: 0, recentDiscrepancyRatio: 0.01, pendingEventCount: 0 },
-      { id: 'FPS-101', name: '', type: 'fps', currentStock: 3000, inboundTotal: 0, outboundTotal: 0, recentDiscrepancyRatio: 0, pendingEventCount: 0 },
-      { id: 'FPS-102', name: '', type: 'fps', currentStock: 3000, inboundTotal: 0, outboundTotal: 0, recentDiscrepancyRatio: 0.015, pendingEventCount: 0 },
-      { id: 'FPS-103', name: '', type: 'fps', currentStock: 3000, inboundTotal: 0, outboundTotal: 0, recentDiscrepancyRatio: 0, pendingEventCount: 0 },
-    ],
-    edges,
-    0.50
-  );
-  const edgeGatPreds = edgeGatResults.map(p => (p.anomalyProbability >= 0.50 ? 1 : 0));
+  const effectiveNodes: SupplyChainNode[] =
+    nodes && nodes.length > 0
+      ? nodes
+      : [
+          { id: 'PROC-01', name: '', type: 'procurement', currentStock: 10000, inboundTotal: 0, outboundTotal: 0, recentDiscrepancyRatio: 0, pendingEventCount: 0 },
+          { id: 'WH-CENTRAL', name: '', type: 'warehouse', currentStock: 40000, inboundTotal: 0, outboundTotal: 0, recentDiscrepancyRatio: 0, pendingEventCount: 0 },
+          { id: 'WH-DIST', name: '', type: 'warehouse', currentStock: 20000, inboundTotal: 0, outboundTotal: 0, recentDiscrepancyRatio: 0, pendingEventCount: 0 },
+          { id: 'TRANS-02', name: '', type: 'transporter', currentStock: 0, inboundTotal: 0, outboundTotal: 0, recentDiscrepancyRatio: 0.01, pendingEventCount: 0 },
+          { id: 'FPS-101', name: '', type: 'fps', currentStock: 3000, inboundTotal: 0, outboundTotal: 0, recentDiscrepancyRatio: 0, pendingEventCount: 0 },
+          { id: 'FPS-102', name: '', type: 'fps', currentStock: 3000, inboundTotal: 0, outboundTotal: 0, recentDiscrepancyRatio: 0.015, pendingEventCount: 0 },
+          { id: 'FPS-103', name: '', type: 'fps', currentStock: 3000, inboundTotal: 0, outboundTotal: 0, recentDiscrepancyRatio: 0, pendingEventCount: 0 },
+        ];
+
+  const edgeGatResults = runEdgeAwareGAT(effectiveNodes, edges, 0.55);
+  const edgeGatPreds = edgeGatResults.map(p => (p.decision !== 'ACCEPT' ? 1 : 0));
 
   return [
     calcMetrics('Deterministic Rules Only', rulesPreds),

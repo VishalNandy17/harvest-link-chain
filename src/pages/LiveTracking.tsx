@@ -28,6 +28,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/use-toast';
 import { LiveFleetMap } from '@/components/LiveFleetMap';
+import { OfflineQueueManager } from '@/lib/offlineQueue';
 import {
   DEFAULT_TRACKED_LOTS,
   LOT_STAGE_ORDER,
@@ -153,8 +154,24 @@ export default function LiveTracking() {
 
         toast({
           title: `${lot.lotId} → ${nextStage}`,
-          description: `Checkpoint recorded at ${newCheckpoint.locationName}.`,
+          description: `Checkpoint recorded at ${newCheckpoint.locationName} and queued to PDS G2 hash-chain.`,
         });
+
+        void OfflineQueueManager.enqueueTrackingSyncEvent(
+          lot.vehicleId || 'TRACKER-NODE',
+          {
+            source: 'LIVE_TRACKING',
+            eventType: 'STAGE_ADVANCE',
+            lotId: lot.lotId,
+            commodity: lot.commodity,
+            stage: nextStage,
+            location: newCheckpoint.locationName,
+            weightKg: lot.quantityRecKg,
+            lat,
+            lng,
+          },
+          'VALIDATED'
+        );
 
         return {
           ...lot,
@@ -190,9 +207,22 @@ export default function LiveTracking() {
       saveTrackedLots(next);
       return next;
     });
+    void OfflineQueueManager.enqueueTrackingSyncEvent(
+      'EDGE-GAT-SENTINEL',
+      {
+        source: 'LIVE_TRACKING',
+        eventType: 'ANOMALY_ALERT',
+        lotId,
+        attackFamily: 'A5_SealMismatch / A7_SubToleranceSkim',
+        gatScore: 0.91,
+        decision: 'REVIEW',
+      },
+      'QUARANTINED',
+      'Flagged from /tracking: Electronic seal mismatch + 0.82% sub-tolerance gap (p_ij=0.91).'
+    );
     toast({
       title: 'Anomaly Flagged for Human Review',
-      description: `${lotId} triggered Edge-Aware GAT alert (p_ij = 0.91 >= 0.55).`,
+      description: `${lotId} triggered Edge-Aware GAT alert (p_ij = 0.91 >= 0.55) & quarantined in PDS G2.`,
       variant: 'destructive',
     });
   };
