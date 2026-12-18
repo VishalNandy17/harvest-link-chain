@@ -20,6 +20,7 @@ import NotFound from "./pages/NotFound";
 import QRDetails from "./pages/QRDetails";
 import PDSOperations from "./pages/PDSOperations";
 import PDSLotDetails from "./pages/PDSLotDetails";
+import LiveTracking from "./pages/LiveTracking";
 
 // Role-specific dashboards
 import FarmerDashboard from "@/pages/dashboards/FarmerDashboard";
@@ -51,6 +52,11 @@ const App = () => (
             <Route path="/pds" element={
               <ProtectedRoute>
                 <DashboardFrame><PDSOperations /></DashboardFrame>
+              </ProtectedRoute>
+            } />
+            <Route path="/tracking" element={
+              <ProtectedRoute>
+                <DashboardFrame><LiveTracking /></DashboardFrame>
               </ProtectedRoute>
             } />
             
@@ -85,11 +91,11 @@ const App = () => (
               </ProtectedRoute>
             } />
             
-            {/* Catch-all route */}
-            <Route path="*" element={<NotFound />} />
             {/* Public QR details routes (external QR format) */}
             <Route path="/p/:id/:unique" element={<QRDetails />} />
             <Route path="/b/:id/:unique" element={<QRDetails />} />
+            {/* Catch-all route */}
+            <Route path="*" element={<NotFound />} />
           </Routes>
           <PWAInstallPrompt />
         </AuthProvider>

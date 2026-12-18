@@ -5,7 +5,13 @@ import HarvestLinkABI from '../contracts/HarvestLink.json';
 const CONTRACT_ADDRESS = (import.meta as any)?.env?.VITE_CONTRACT_ADDRESS || '0x0000000000000000000000000000000000000000';
 const EXPECTED_CHAIN_ID = (import.meta as any)?.env?.VITE_CHAIN_ID ? BigInt((import.meta as any).env.VITE_CHAIN_ID) : null;
 const READ_RPC_URL = (import.meta as any)?.env?.VITE_RPC_URL as string | undefined;
-const PUBLIC_BASE_URL = ((import.meta as any)?.env?.VITE_PUBLIC_BASE_URL as string | undefined) || (typeof window !== 'undefined' ? window.location.origin : '');
+const isLocalHost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const PUBLIC_BASE_URL = isLocalHost
+  ? window.location.origin
+  : ((import.meta as any)?.env?.VITE_PUBLIC_BASE_URL as string | undefined) ||
+    (typeof window !== 'undefined' ? window.location.origin : '');
 const DEPLOYMENT_BLOCK = Number((import.meta as any)?.env?.VITE_DEPLOYMENT_BLOCK || 0);
 
 // Event types

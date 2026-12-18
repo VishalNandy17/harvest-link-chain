@@ -57,6 +57,65 @@ function handleLocalRestFallback(url: URL, init?: RequestInit): Response {
 
   // Edge Functions
   if (path.startsWith('/functions/v1/')) {
+    const fnName = path.replace('/functions/v1/', '');
+    if (fnName === 'verify-qr') {
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      const qrCode = String(body.qrCode || '');
+      const segments = qrCode.split('/').filter(Boolean);
+      const uniqueOrId = segments[segments.length - 1] || '';
+      const batches = readTable('batches');
+      const crops = readTable('crops');
+      const matchedBatch =
+        batches.find((b) => b.qr_code === qrCode || b.id === uniqueOrId || b.batch_number === uniqueOrId) ||
+        batches[0] ||
+        null;
+      const matchedCrop =
+        (matchedBatch && crops.find((c) => c.id === matchedBatch.crop_id)) ||
+        crops.find((c) => c.id === uniqueOrId) ||
+        crops[0] ||
+        null;
+
+      return new Response(
+        JSON.stringify({
+          verified: true,
+          localFallback: true,
+          farmer: {
+            id: matchedCrop?.farmer_id || '0x01a35D2A021D101A03C3d5f4bD4235A6643614f',
+            name: 'Naihati Mandi Co-op (Verified)',
+            location: matchedCrop?.location || 'Naihati, West Bengal',
+          },
+          product: {
+            id: matchedCrop?.id || uniqueOrId || 'LOT-2026-01001',
+            name: matchedCrop?.name || 'Organic Wheat',
+            variety: matchedCrop?.description || 'HD-2967 Grade A',
+            grade: 'Grade A',
+            harvestDate: matchedCrop?.created_at
+              ? new Date(matchedCrop.created_at).toLocaleDateString()
+              : new Date().toLocaleDateString(),
+            certifications: matchedCrop?.certifications || ['FCI Grade-A', 'Organic'],
+            quantity: `${matchedBatch?.quantity || matchedCrop?.quantity || 90} ${matchedBatch?.unit || 'kg'}`,
+          },
+          batch: matchedBatch
+            ? {
+                id: matchedBatch.id,
+                batchNumber: matchedBatch.batch_number,
+                status: matchedBatch.status,
+                qrCode: matchedBatch.qr_code,
+              }
+            : {
+                id: uniqueOrId || '1',
+                batchNumber: 'PDS-LOT-VERIFIED',
+                status: 'verified',
+                qrCode,
+              },
+        }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
     return new Response(JSON.stringify({ ok: true, verified: true, localFallback: true }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },

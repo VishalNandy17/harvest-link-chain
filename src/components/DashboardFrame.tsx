@@ -10,7 +10,8 @@ import {
   Store, 
   UserCheck, 
   ShieldAlert,
-  ArrowRightLeft
+  ArrowRightLeft,
+  Navigation
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -34,6 +35,7 @@ export function DashboardFrame({ children }: { children: React.ReactNode }) {
   const home = homeForRole(userRole);
 
   const links = [
+    { label: "Live Parcel & GPS Map", to: "/tracking", role: UserRole.DISTRIBUTOR, icon: Navigation },
     { label: "1. Farmer (Register Lot & QR)", to: "/dashboards/farmer", role: UserRole.FARMER, icon: Tractor },
     { label: "2. Distributor (Transit)", to: "/dashboards/distributor", role: UserRole.DISTRIBUTOR, icon: Truck },
     { label: "3. Retailer (FPS Store)", to: "/dashboards/retailer", role: UserRole.RETAILER, icon: Store },
@@ -162,8 +164,14 @@ export function DashboardFrame({ children }: { children: React.ReactNode }) {
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-900">
                 HarvestLink End-to-End PDS Workflow
               </span>
-              <span className="text-[11px] text-emerald-700 font-medium">
-                Click any stage to switch role &amp; inspect that step
+              <span className="text-[11px] text-emerald-700 font-medium flex items-center gap-2">
+                <span>Click any stage to switch role &amp; inspect that step</span>
+                <Link
+                  to="/tracking"
+                  className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800 transition"
+                >
+                  <Navigation size={11} /> Live GPS &amp; Parcel Map
+                </Link>
               </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">

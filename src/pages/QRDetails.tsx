@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -17,9 +17,10 @@ type RouteParams = {
 
 export default function QRDetails() {
   const params = useParams<RouteParams>();
+  const location = useLocation();
   // Support both /p/:id/:unique and /b/:id/:unique mounted paths
-  const path = params['*'] || '';
-  const isProduct = useMemo(() => path.startsWith('p'), [path]);
+  const path = params['*'] || location.pathname.replace(/^\//, '');
+  const isProduct = useMemo(() => path.startsWith('p/') || path === 'p', [path]);
   const idParam = params.id || (path.split('/')[1] || '');
   const unique = params.unique || (path.split('/')[2] || '');
 
