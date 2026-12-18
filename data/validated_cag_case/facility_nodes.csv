@@ -1,0 +1,3 @@
+facility_id,facility_type,facility_subtype,reporting_period,identity_status,audit_source
+CAG-KA-WSD-001,warehouse,wholesale_supply_depot,2022-09-03,pseudonymized_from_CAG_case,Report 5 of 2024 Table 13 p.28 / PDF p.52
+CAG-KA-FPS-001,fps,fair_price_shop,2022-09-03,pseudonymized_from_CAG_case,Report 5 of 2024 Table 13 p.28 / PDF p.52

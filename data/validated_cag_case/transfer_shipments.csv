@@ -1,0 +1,3 @@
+transfer_id,transfer_line_id,lot_id,source_facility_id,target_facility_id,commodity,dispatch_quantity,dispatch_time,received_quantity,receipt_time,unit,declared_issue_document_date,record_status,audit_source
+CAG-T13-ISSUE,CAG-T13-RICE,,CAG-KA-WSD-001,CAG-KA-FPS-001,Rice,75.00,,, ,qtl,2022-09-02,invoice_quantity_reported; physical dispatch/receipt not independently measured in source,Report 5 of 2024 Table 13 p.28 / PDF p.52
+CAG-T13-ISSUE,CAG-T13-RAGI,,CAG-KA-WSD-001,CAG-KA-FPS-001,Ragi,75.00,,, ,qtl,2022-09-02,invoice_quantity_reported; physical dispatch/receipt not independently measured in source,Report 5 of 2024 Table 13 p.28 / PDF p.52

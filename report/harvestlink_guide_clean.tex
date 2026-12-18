@@ -1,0 +1,165 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,top=20mm,bottom=20mm,left=18mm,right=18mm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{booktabs,tabularx,longtable,array,float}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{teal}{HTML}{0E7490}
+\definecolor{softblue}{HTML}{EFF6FF}
+\definecolor{softgreen}{HTML}{ECFDF5}
+\definecolor{softamber}{HTML}{FFFBEB}
+\definecolor{borderblue}{HTML}{3B82F6}
+\definecolor{bordergreen}{HTML}{10B981}
+\definecolor{borderamber}{HTML}{F59E0B}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{gray} HarvestLink --- Dataset, Feature, Label \& Model Training Guide}
+\fancyhead[R]{\footnotesize\color{gray} JIS College of Engineering}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\newcommand{\qdisp}{q^{\mathrm{disp}}}
+\newcommand{\qrec}{q^{\mathrm{rec}}}
+
+\newtcolorbox{calloutbox}[3][]{%
+  enhanced, breakable,
+  colback=#2, colframe=#3,
+  boxrule=0.8pt, arc=3pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  fonttitle=\bfseries\small, title=#1
+}
+
+\begin{document}
+
+% --- Header Banner ---
+\begin{tcolorbox}[enhanced, colback=navy, colframe=navy, arc=4pt, left=12pt, right=12pt, top=10pt, bottom=10pt]
+{\color{white}\fontsize{16}{20}\bfseries HarvestLink: Complete Dataset, Feature, Label \& Training Guide\par}
+\vspace{3pt}
+{\color{white!85!black}\small Vishal Nandy, Abhay Kumar Deb, Taparudra Sikdar, Gourab Debnath $\bullet$ Supervisor: Jayshree Bhattacharya\\
+Department of Computer Science and Engineering, JIS College of Engineering, Kalyani (December 2026)}
+\end{tcolorbox}
+
+\begin{calloutbox}[Executive Summary (For Examiner Review)]{softblue}{borderblue}
+Real FCI/ePoS shipment-level graphs with adjudicated fraud labels are not publicly available. To avoid inventing arbitrary numbers, HarvestLink separates its data into three clean layers: (1) \textbf{real CAG Karnataka 2024 audit observations} for discrepancy calibration, (2) a \textbf{1-case CAG dataset} for schema/ETL testing, and (3) an \textbf{Audit-Calibrated Multi-Hop Synthetic PDS Graph Dataset} (60 nodes, 5,940 transfers, 10,800 stock snapshots) for training and evaluating the Edge-Aware GAT without data leakage.
+\end{calloutbox}
+
+\section{Why There Are Three Data Folders (And How Each Is Used)}
+
+\begin{table}[H]
+\caption{Clear Separation of the Three Data Layers in \texttt{data/}}
+\centering\footnotesize\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}p{3.6cm} p{3.2cm} p{3.2cm} X@{}}
+\toprule
+\rowcolor{navy!10}
+\textbf{Folder} & \textbf{Contents} & \textbf{Real or Synthetic?} & \textbf{Exact Role in HarvestLink} \\
+\midrule
+\texttt{data/calibration/} & 12 CAG Table 10/12/13 rows + JSON & \textbf{100\% Real} (CAG Report No.\ 5 of 2024) & Grounds simulator discrepancy scales (0.92\%--1.09\% bag-weight; 18.93\% JPV shortage). \\
+\texttt{data/validated\_cag\_case/} & 6 CSVs (Rice + Ragi, 1 FPS case) & \textbf{100\% Real} (CAG Table 13 transcription) & Validates database schema \& arithmetic (\texttt{validate\_cag\_case\_dataset.py}). Too small for ML. \\
+\texttt{data/audit\_calibrated\_pds/} & \texttt{nodes.csv}, \texttt{edges.csv}, \texttt{node\_period\_\linebreak snapshots.csv} & \textbf{Audit-Calibrated Synthetic} (\texttt{is\_synthetic\_\linebreak label=1}) & Primary dataset to \textbf{train, validate, and test} Edge-Aware GAT vs.\ all baselines. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{What Each File in \texttt{data/audit\_calibrated\_pds/} Contains}
+
+\subsection{1. \texttt{nodes.csv} --- 60 Supply-Chain Facilities}
+Represents the vertex set $V$: \textbf{6} Procurement Centres, \textbf{10} Warehouses, \textbf{8} Transporters, and \textbf{36} Fair Price Shops (FPS).
+\begin{itemize}[leftmargin=6mm,itemsep=1pt]
+\item \texttt{facility\_id}, \texttt{facility\_type}: Unique ID (e.g., \texttt{PRO-001}, \texttt{WAR-005}) and role (one-hot encoded into $X_t$).
+\item \texttt{actor\_split\_group}: \texttt{core}, \texttt{val\_heldout}, or \texttt{test\_heldout} --- supports testing on \textbf{unseen facilities}.
+\item \texttt{district\_cluster}, \texttt{base\_capacity\_kg}: Regional cluster (\texttt{DIST-1..3}) and nominal storage capacity (kg).
+\end{itemize}
+
+\subsection{2. \texttt{edges.csv} --- 5,940 Multi-Hop Custody Transfers (180 Days)}
+Each row is one directed transfer (\texttt{PROCUREMENT} $\to$ \texttt{WAREHOUSE} $\to$ \texttt{TRANSPORTER} $\to$ \texttt{FPS}) for Wheat, Rice, Ragi, or Jowar in canonical \texttt{kg}.
+
+\begin{table}[H]
+\caption{Features, Rule Signals, and Labels in \texttt{edges.csv}}
+\centering\footnotesize\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}p{3.2cm} p{4.2cm} X@{}}
+\toprule
+\rowcolor{navy!10}
+\textbf{Column Group} & \textbf{Columns} & \textbf{Plain-English Meaning \& Usage} \\
+\midrule
+\textbf{Keys \& Chronological Split} & \texttt{transfer\_id}, \texttt{lot\_id}, \texttt{period\_t}, \texttt{split}, \texttt{source\_id}, \texttt{target\_id} & Identifies the shipment, day ($1\dots180$), and strict time split: \texttt{train} (Days 1--108, 3,564), \texttt{val} (Days 109--144, 1,188), \texttt{test} (Days 145--180, 1,188). \\
+\textbf{Quantity \& Gap Features} & \texttt{q\_disp\_kg}, \texttt{q\_rec\_kg}, \texttt{d\_ij}, \texttt{r\_ij} & Dispatched vs.\ received kg; gap $d_{ij} = \qdisp - \qrec$ and relative gap $r_{ij} = d_{ij}/\qdisp$ fed into edge vector $z_{ij}$. \\
+\textbf{Temporal \& Offline Features} & \texttt{ell\_ij\_hours}, \texttt{time\_since\_prev\_accepted\_hr}, \texttt{event\_status}, \texttt{offline\_synced} & Transit duration $\ell_{ij}$ (catches hijacking $A_2$), inter-transfer gap, and whether the event came from the offline queue (G2). \\
+\textbf{Physical Evidence ($C_e$)} & \texttt{seal\_match}, \texttt{moisture\_ok}, \texttt{weighment\_signed}, \texttt{doc\_hash}, \texttt{C\_e} & 12-field completeness score $C_e \in [0,1]$; flags missing inspection ($A_4$), broken seal ($A_5$), or reused slip ($A_6$). \\
+\textbf{Rule \& Confounder Flags} & \texttt{rule\_flag}, \texttt{bag\_weight\_confounder} & \texttt{rule\_flag}=1 if $|d_{ij}| > \max(5\text{ kg}, 1\%\cdot\qdisp)$. \texttt{bag\_weight\_confounder}=1 marks 111 \texttt{NORMAL} rows with real CAG Table 10 discrepancy (0.92\%--1.09\%). \\
+\textbf{Training Labels} & \texttt{label\_anomaly}, \texttt{attack\_family}, \texttt{is\_synthetic\_label} & Binary target $y_{ij} \in \{0,1\}$ (5,246 Normal; 694 Anomaly across $A_1$--$A_8$), explicitly flagged synthetic. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{3. \texttt{node\_period\_snapshots.csv} --- 10,800 Daily Facility Stock Snapshots}
+Tracks every \texttt{(facility\_id, period\_t)} pair using inventory conservation: $S^{\mathrm{exp}}_{v,t} = S^{\mathrm{obs}}_{v,t-1} + I_{v,t} - O_{v,t} - B_{v,t} - L_{v,t}$, discrepancy $\Delta_{v,t} = S^{\mathrm{exp}}_{v,t} - S^{\mathrm{obs}}_{v,t}$, relative discrepancy $z_{v,t}$, \texttt{pending\_event\_count}, and facility rule flag \texttt{a\_rule\_vt}.
+
+\section{The 8 Synthetic Attack Families ($A_1$--$A_8$)}
+
+\begin{table}[H]
+\caption{Attack Families in \texttt{edges.csv} and Why Graph Attention Is Needed}
+\centering\footnotesize\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}l c X X@{}}
+\toprule
+\rowcolor{navy!10}
+\textbf{Family} & \textbf{Count} & \textbf{What Happens in the Data} & \textbf{Why Rules Alone Struggle} \\
+\midrule
+\textbf{A1} Phantom dispatch & 50 & Large shortfall (4\%--18.93\% CAG anchor), \texttt{weighment\_signed}=0 & Rules catch large gaps; borderline ones need context. \\
+\textbf{A2} En-route hijacking & 56 & Shortfall (3\%--14\%) + $2.4\times$--$4.2\times$ longer transit $\ell_{ij}$ & Rules ignore transit duration. \\
+\textbf{A3} Quantity skimming & 91 & Repeated 1.5\%--4.5\% gaps from \texttt{WAR-002} & Rules treat each edge in isolation. \\
+\textbf{A4} Moisture adulteration & 59 & \texttt{moisture\_ok}=0, weight slightly inflated (+0.2\%--1.5\%) & Weight looks normal, so quantity rules miss it. \\
+\textbf{A5} Seal compromise & 70 & \texttt{seal\_match}=0, missing signature, lower $C_e$ & Rules do not inspect seal/evidence fields. \\
+\textbf{A6} Recycled slips & 54 & Reused \texttt{doc\_hash}, lower $C_e$ & Quantity rules cannot detect duplicate hashes. \\
+\textbf{A7} Sub-tolerance skim & 295 & \textbf{All 295 edges have \texttt{rule\_flag}=0} (0.55\%--0.92\% $< 1\%$) & \textbf{Rules get 0\% recall}; graph aggregation sees cumulative pattern. \\
+\textbf{A8} Collusive laundering & 19 & Fixed pairs (\texttt{WAR-005}$\to$\texttt{TRA-004}, \texttt{TRA-006}$\to$\texttt{FPS-025}) & Single-edge rules cannot relate repeated pair mismatches. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{How the Edge-Aware GAT Model Is Trained (Step by Step)}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize,>=Stealth,
+  pstep/.style={draw=navy,rounded corners=3pt,minimum width=2.55cm,minimum height=1.1cm,align=center,fill=softblue}]
+\node[pstep] (s1) {\textbf{1. Temporal Graph}\\Build $G_t=(V,E_t,X_t,Z_t)$\\Only events $\le t$};
+\node[pstep,right=0.35cm of s1] (s2) {\textbf{2. Train-Only Scale}\\Fit $\mu_{\mathrm{train}},\sigma_{\mathrm{train}}$\\on Days 1--108 only};
+\node[pstep,right=0.35cm of s2] (s3) {\textbf{3. Edge-Aware GAT}\\Attention $\alpha^{(l,k)}_{ij}$ uses\\$h_i, h_j$ AND $z_{ij}$};
+\node[pstep,right=0.35cm of s3] (s4) {\textbf{4. Weighted Loss}\\MLP $g_{ij}\to p_{ij}$\\Weighted BCE on $y_{ij}$};
+\node[pstep,right=0.35cm of s4] (s5) {\textbf{5. Val Threshold}\\Select $\theta^*=0.55$ on\\Days 109--144 (\texttt{val})};
+\node[pstep,right=0.35cm of s5,fill=softgreen,draw=bordergreen] (s6) {\textbf{6. Hybrid Test}\\Days 145--180 (\texttt{test})\\REJECT / REVIEW / ACCEPT};
+\draw[->,thick,navy] (s1)--(s2); \draw[->,thick,navy] (s2)--(s3); \draw[->,thick,navy] (s3)--(s4);
+\draw[->,thick,navy] (s4)--(s5); \draw[->,thick,navy] (s5)--(s6);
+\end{tikzpicture}}
+\caption{Complete 6-step leakage-free training and evaluation pipeline for the Edge-Aware GAT.}
+\end{figure}
+
+\begin{calloutbox}[Three Key Guarantees to Highlight to Any Examiner]{softgreen}{bordergreen}
+\begin{enumerate}[leftmargin=5mm,itemsep=1pt]
+\item \textbf{Zero Data Leakage:} Splits are strictly chronological (\texttt{train} 1--108, \texttt{val} 109--144, \texttt{test} 145--180). Normalisation ($\mu,\sigma$), class weights, and threshold $\theta^*$ never touch \texttt{test} data.
+\item \textbf{Zero On-Chain PII:} Beneficiary names, phone numbers, Aadhaar IDs, and addresses are excluded from $X_t$, $Z_t$, and the blockchain.
+\item \textbf{Safe Hybrid Control:} The GAT \textbf{never} overrides smart-contract rules and \textbf{never} automatically penalises an operator. Contract-invalid events are always \texttt{REJECT}ed; high-score valid events only create a \texttt{REVIEW} alert for human audit.
+\end{enumerate}
+\end{calloutbox}
+
+\end{document}

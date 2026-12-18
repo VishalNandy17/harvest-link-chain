@@ -138,8 +138,31 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         if (error) {
           console.error('Error getting initial session:', error)
+          const saved = localStorage.getItem('hl_demo_user')
+          if (saved) {
+            const parsed = JSON.parse(saved)
+            createLocalDemoSession(parsed.profile.email, {
+              firstName: parsed.profile.first_name,
+              lastName: parsed.profile.last_name,
+              role: parsed.profile.role,
+            })
+          }
           setLoading(false)
           return
+        }
+
+        if (!session) {
+          const saved = localStorage.getItem('hl_demo_user')
+          if (saved) {
+            const parsed = JSON.parse(saved)
+            createLocalDemoSession(parsed.profile.email, {
+              firstName: parsed.profile.first_name,
+              lastName: parsed.profile.last_name,
+              role: parsed.profile.role,
+            })
+            setLoading(false)
+            return
+          }
         }
 
         console.log('Initial session:', session?.user?.id)
@@ -148,6 +171,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         await handleAuthStateChange('INITIAL_SESSION', session)
       } catch (error) {
         console.error('Exception getting initial session:', error)
+        const saved = localStorage.getItem('hl_demo_user')
+        if (saved) {
+          const parsed = JSON.parse(saved)
+          createLocalDemoSession(parsed.profile.email, {
+            firstName: parsed.profile.first_name,
+            lastName: parsed.profile.last_name,
+            role: parsed.profile.role,
+          })
+        }
         setLoading(false)
       }
     }
@@ -160,21 +192,75 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, [])
 
-  const signUp = async (email: string, password: string, userData: { firstName: string; lastName: string; role: UserRole }) => {
-    const { error } = await supabase.auth.signUp({
+  const createLocalDemoSession = (
+    email: string,
+    userData?: { firstName?: string; lastName?: string; role?: UserRole }
+  ) => {
+    const role = userData?.role || (localStorage.getItem('hl_active_role') as UserRole) || UserRole.FARMER
+    const firstName = userData?.firstName || email.split('@')[0] || 'Demo'
+    const lastName = userData?.lastName || 'User'
+    const fakeUser = {
+      id: `demo-${btoa(email).replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}`,
       email,
-      password,
-      options: {
-        data: {
-          firstName: userData.firstName,
-          lastName: userData.lastName,
-          role: userData.role,
-          requestedRole: userData.role
-        }
-      }
-    })
+      user_metadata: { firstName, lastName, role, requestedRole: role },
+      app_metadata: { provider: 'demo_local' },
+      aud: 'authenticated',
+      created_at: new Date().toISOString(),
+    } as unknown as User
 
-    return { error }
+    const fakeSession = {
+      access_token: 'demo-local-token',
+      refresh_token: 'demo-local-refresh',
+      token_type: 'bearer',
+      expires_in: 3600,
+      user: fakeUser,
+    } as unknown as Session
+
+    const fakeProfile: UserProfile = {
+      id: fakeUser.id,
+      first_name: firstName,
+      last_name: lastName,
+      email,
+      role,
+    }
+
+    localStorage.setItem('hl_demo_user', JSON.stringify({ user: fakeUser, profile: fakeProfile }))
+    localStorage.setItem('hl_active_role', role)
+    setSession(fakeSession)
+    setUser(fakeUser)
+    setProfile(fakeProfile)
+    setUserRole(role)
+  }
+
+  const signUp = async (email: string, password: string, userData: { firstName: string; lastName: string; role: UserRole }) => {
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            firstName: userData.firstName,
+            lastName: userData.lastName,
+            role: userData.role,
+            requestedRole: userData.role
+          }
+        }
+      })
+      if (error && /failed to fetch|network|err_name_not_resolved/i.test(error.message)) {
+        console.warn('Supabase unreachable; using local demo session for signUp.')
+        createLocalDemoSession(email, userData)
+        return { error: null }
+      }
+      return { error }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      if (/failed to fetch|network|fetch/i.test(msg)) {
+        console.warn('Supabase unreachable; using local demo session for signUp.')
+        createLocalDemoSession(email, userData)
+        return { error: null }
+      }
+      return { error: err as AuthError }
+    }
   }
   
   const updateProfile = async (data: Partial<UserProfile>) => {
@@ -219,18 +305,40 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    })
-    return { error }
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password
+      })
+      if (error && /failed to fetch|network|err_name_not_resolved/i.test(error.message)) {
+        console.warn('Supabase unreachable; using local demo session for signIn.')
+        const saved = localStorage.getItem('hl_demo_user')
+        const parsed = saved ? JSON.parse(saved) : null
+        createLocalDemoSession(email, parsed?.profile ? {
+          firstName: parsed.profile.first_name,
+          lastName: parsed.profile.last_name,
+          role: parsed.profile.role,
+        } : undefined)
+        return { error: null }
+      }
+      return { error }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      if (/failed to fetch|network|fetch/i.test(msg)) {
+        console.warn('Supabase unreachable; using local demo session for signIn.')
+        createLocalDemoSession(email)
+        return { error: null }
+      }
+      return { error: err as AuthError }
+    }
   }
 
   const signOut = async () => {
     try {
-      await supabase.auth.signOut()
+      await supabase.auth.signOut().catch(() => {})
     } finally {
       // Proactively clear local auth state to avoid UI flashes
+      localStorage.removeItem('hl_demo_user')
       setSession(null)
       setUser(null)
       setProfile(null)

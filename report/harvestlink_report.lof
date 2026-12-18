@@ -1,0 +1,13 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Actors and principal use cases.}}{5}{figure.caption.3}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces HarvestLink logical architecture. The contract is authoritative for accepted lot-state transitions; Supabase stores operational metadata; Edge Functions independently verify receipts.}}{6}{figure.caption.6}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Sequence of a confirmed lot registration.}}{6}{figure.caption.7}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces Main lot lifecycle. Invalid transitions, overdraw, and repeated redemption are rejected by the contract.}}{7}{figure.caption.8}%
+\contentsline {figure}{\numberline {3.5}{\ignorespaces Off-chain control loop. Deterministic contract validation is unchanged; the rule engine and GAT only produce review signals.}}{10}{figure.caption.10}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Precision, recall, F1-score, and PR-AUC on the synthetic PDS benchmark (vertical axis truncated at 0.5).}}{12}{figure.caption.14}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces False alert rate by model (lower is better).}}{13}{figure.caption.15}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Recall per attack family: rules vs.\ Edge-GAT.}}{13}{figure.caption.15}%
+\addvspace {10\p@ }

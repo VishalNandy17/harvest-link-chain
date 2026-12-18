@@ -1,0 +1,179 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,top=22mm,bottom=22mm,left=20mm,right=20mm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{booktabs,longtable,tabularx,array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage{caption}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\newcommand{\qdisp}{q^{\mathrm{disp}}}
+\newcommand{\qrec}{q^{\mathrm{rec}}}
+
+\title{\textbf{HarvestLink Dataset, Feature, and Label Specification Report}\\
+\large Detailed Mapping of Audit-Calibrated Data, Features, Labels, and Pipeline Usage}
+\author{Vishal Nandy, Abhay Kumar Deb, Taparudra Sikdar, Gourab Debnath\\
+Supervisor: Jayshree Bhattacharya $\bullet$ Dept.\ of CSE, JIS College of Engineering, Kalyani}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This technical report documents every dataset, feature column, label, and downstream usage in the \textbf{HarvestLink} framework. It covers (1) the real-world \textit{CAG Karnataka Report No.\ 5 of 2024} calibration source, (2) the schema-validation case dataset (\texttt{data/validated\_cag\_case/}), and (3) the \textit{Audit-Calibrated Multi-Hop Synthetic PDS Graph Dataset} (\texttt{data/audit\_calibrated\_pds/}, containing 60 facility nodes, 5,940 directed 3-hop custody-transfer edges, and 10,800 node-period stock snapshots across 180 days). For every column across all files, this report specifies its data type, mathematical symbol, calibration origin, and exact consumption across the smart-contract layer, deterministic reconciliation engine, 12-field evidence completeness metric, Edge-Aware Graph Attention Network (GAT), and hybrid decision loop.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Overview of Datasets in the HarvestLink Repository}
+The repository organises data into three distinct layers under \texttt{data/} so that real audit observations, schema verification, and graph-model training are cleanly separated without overclaiming real-world labels:
+
+\begin{table}[htbp]
+\caption{Inventory of Datasets in \texttt{d:\textbackslash harvest-link-chain\textbackslash data\textbackslash}}
+\centering\small
+\begin{tabularx}{\textwidth}{@{}p{4.2cm} l p{4.2cm} X@{}}
+\toprule
+\textbf{Folder / File} & \textbf{Scale} & \textbf{Ground-Truth Status} & \textbf{Exact Role in Project} \\
+\midrule
+\texttt{data/calibration/} (\texttt{cag\_karnataka\_pds\_*}) & 12 audit rows + JSON & Real CAG Report No.\ 5 of 2024 (\texttt{SHA-256: EC60F316...}) & Grounds discrepancy magnitudes (0.9156\%--1.0878\% bag-weight; 18.93\% JPV shortage) for simulator calibration. \\
+\texttt{data/validated\_cag\_case/} (6 CSVs) & 2 commodity lines (1 JPV case) & Real CAG Table 13 transcription & Schema/ETL validation and audit traceability (`validate\_cag\_case\_dataset.py`); too small for GAT training. \\
+\texttt{data/audit\_calibrated\_pds/} (\texttt{nodes.csv}, \texttt{edges.csv}, \texttt{node\_period\_snapshots.csv}) & 60 nodes, 5,940 edges, 10,800 snapshots & Audit-calibrated topology + \textbf{synthetic} labels (\texttt{A1}--\texttt{A8}) & Primary dataset for Edge-Aware GAT training, validation, testing, and baseline comparison. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Feature-by-Feature Specification}
+
+\subsection{Facility Nodes (\texttt{nodes.csv} --- 60 Rows, 5 Columns)}
+Each row represents a supply-chain entity in the vertex set $V$ of the temporal graph $G_t = (V, E_t, X_t, Z_t)$.
+
+\begin{table}[htbp]
+\caption{Data Dictionary for \texttt{nodes.csv}}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l l X@{}}
+\toprule
+\textbf{Column Name} & \textbf{Type / Sample} & \textbf{Symbol} & \textbf{Meaning \& Where Used} \\
+\midrule
+\texttt{facility\_id} & string (\texttt{PRO-001}) & $v \in V$ & Unique pseudonymised facility identifier; joins \texttt{edges.csv} (\texttt{source\_id}/\texttt{target\_id}) and \texttt{node\_period\_snapshots.csv}. \\
+\texttt{facility\_type} & categorical (\texttt{WAREHOUSE}) & $x_v^{\mathrm{type}}$ & One of \texttt{PROCUREMENT} (6), \texttt{WAREHOUSE} (10), \texttt{TRANSPORTER} (8), \texttt{FPS} (36). One-hot encoded into node feature vector $x_i \in X_t$. \\
+\texttt{district\_cluster} & string (\texttt{DIST-1}) & --- & Regional grouping (\texttt{DIST-1..3}) for topology stratification and spatial analysis. \\
+\texttt{actor\_split\_group} & categorical (\texttt{core}) & --- & \texttt{core}, \texttt{val\_heldout}, or \texttt{test\_heldout}; enables held-out-actor generalisation testing without leakage. \\
+\texttt{base\_capacity\_kg} & float (\texttt{50000.0}) & --- & Nominal storage capacity in kg (50k Warehouse, 25k Procurement, 8k Transporter/FPS). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Custody-Transfer Edges (\texttt{edges.csv} --- 5,940 Rows, 27 Columns)}
+Each row represents a directed custody-transfer event $e_{ij} \in E_t$ along a 3-hop chain (\texttt{PROCUREMENT} $\to$ \texttt{WAREHOUSE} $\to$ \texttt{TRANSPORTER} $\to$ \texttt{FPS}) over 180 daily periods.
+
+\begin{longtable}{@{}p{3.9cm} p{2.8cm} p{1.4cm} p{7.6cm}@{}}
+\caption{Data Dictionary for \texttt{edges.csv} (27 Columns)}\\
+\toprule
+\textbf{Column Name} & \textbf{Type / Sample} & \textbf{Symbol} & \textbf{Meaning \& Pipeline Usage} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Column Name} & \textbf{Type / Sample} & \textbf{Symbol} & \textbf{Meaning \& Pipeline Usage} \\
+\midrule
+\endhead
+\texttt{transfer\_id} & string (\texttt{TX-000001}) & $e_{ij}$ & Unique transfer event ID; used for exception logging and alert ranking ($p_e$). \\
+\texttt{period\_t} & int (\texttt{1..180}) & $t$ & Day index; constructs temporal graph $G_t$ ($t' \le t$) and enforces chronological splits. \\
+\texttt{split} & cat.\ (\texttt{train}/\texttt{val}/\texttt{test}) & --- & Strict chronological partition: Days 1--108 (\texttt{train}, 3,564), 109--144 (\texttt{val}, 1,188), 145--180 (\texttt{test}, 1,188). \\
+\texttt{lot\_id} & string (\texttt{LOT-2026-01001}) & $\ell$ & Lot identifier linking 3-hop chain; used for lot-level conservation residual $r_{\ell,t}$. \\
+\texttt{commodity} & cat.\ (\texttt{Wheat}) & --- & Commodity type (\texttt{Wheat}, \texttt{Rice}, \texttt{Ragi}, \texttt{Jowar}); canonicalised to kg. \\
+\texttt{source\_id}, \texttt{target\_id} & string (\texttt{PRO-001}) & $i, j$ & Directed edge endpoints $(i \to j)$ defining graph adjacency $N(i)$. \\
+\texttt{source\_type}, \texttt{target\_type} & cat.\ (\texttt{WAREHOUSE}) & --- & Facility roles of sender and receiver; validated against contract role gates. \\
+\texttt{q\_disp\_kg} & float (\texttt{2988.38}) & $\qdisp_{ij}$ & Declared dispatched quantity (kg); fed to edge feature vector $z_{ij}$ and rule tolerance $\tau$. \\
+\texttt{q\_rec\_kg} & float (\texttt{2985.72}) & $\qrec_{ij}$ & Measured received quantity (kg); fed to $I_{v,t}$, $d_{ij}$, and $z_{ij}$. \\
+\texttt{d\_ij} & float (\texttt{2.66}) & $d_{ij}$ & Quantity gap $\qdisp_{ij} - \qrec_{ij}$ (kg); primary edge feature in $z_{ij}$ and $g_{ij}$. \\
+\texttt{r\_ij} & float (\texttt{0.00089}) & $r_{ij}$ & Relative gap $d_{ij}/\max(\qdisp_{ij}, \epsilon)$; scale-invariant edge feature in $z_{ij}$. \\
+\texttt{ell\_ij\_hours} & float (\texttt{4.2}) & $\ell_{ij}$ & Transit duration $t^{\mathrm{rec}}_{ij} - t^{\mathrm{disp}}_{ij}$ (hours); detects delayed/hijacked transfers ($A_2$). \\
+\texttt{time\_since\_prev\_accepted\_hr} & float (\texttt{24.0}) & $\Delta t_{\mathrm{prev}}$ & Hours since sender's previous confirmed transfer; temporal context edge feature. \\
+\texttt{event\_status} & cat.\ (\texttt{CONFIRMED}) & --- & \texttt{CONFIRMED} or \texttt{PENDING\_OFFLINE}; categorical edge feature with fixed vocab. \\
+\texttt{offline\_synced} & binary (\texttt{0}/\texttt{1}) & --- & Indicates whether event originated from offline hash-chain queue (G2). \\
+\texttt{doc\_hash} & hex16 (\texttt{f40fdb...}) & $H(\mathrm{doc})$ & Attachment commitment hash; repeated hashes indicate recycled slips ($A_6$). \\
+\texttt{seal\_match} & binary (\texttt{0}/\texttt{1}) & $f_5$ & Whether physical seal ID matched dispatch record ($0$ in $A_5$, $A_8$). \\
+\texttt{moisture\_ok} & binary (\texttt{0}/\texttt{1}) & $f_9$ & Whether moisture/quality inspection passed ($0$ in $A_4$). \\
+\texttt{weighment\_signed} & binary (\texttt{0}/\texttt{1}) & $f_8$ & Whether calibrated weighment record was signed ($0$ in $A_1$). \\
+\texttt{C\_e} & float (\texttt{0.0..1.0}) & $C_e$ & 12-field evidence completeness $\frac{1}{12}\sum_{k=1}^{12}\mathbf{1}[f_k\text{ valid}]$; edge feature \& screening signal ($C_e < 0.85$). \\
+\texttt{rule\_flag} & binary (\texttt{0}/\texttt{1}) & $a^{\mathrm{rule}}_e$ & Deterministic rule output: $\mathbf{1}[|d_{ij}| > \max(5.0, 0.01\cdot\qdisp_{ij})]$. \\
+\texttt{bag\_weight\_confounder} & binary (\texttt{0}/\texttt{1}) & --- & 111 \texttt{NORMAL} rows carry CAG Table 10 bag-weight discrepancy (0.92\%--1.09\%) as non-fraud confounder. \\
+\texttt{label\_anomaly} & binary (\texttt{0}/\texttt{1}) & $y_{ij}$ & Ground-truth binary target for supervised training/evaluation ($0$ = Normal, $1$ = Anomaly). \\
+\texttt{attack\_family} & cat.\ (\texttt{NORMAL},\texttt{A1..A8}) & --- & Granular attack family tag used for per-family recall reporting. \\
+\texttt{is\_synthetic\_label} & binary (\texttt{1}) & --- & Explicit provenance flag confirming synthetic label origin. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Node-Period Stock Snapshots (\texttt{node\_period\_snapshots.csv} --- 10,800 Rows, 15 Columns)}
+Each row tracks facility $v$ at day $t$, implementing Equations~(3.4)--(3.10) for node features $X_t$:
+\begin{itemize}[leftmargin=6mm,itemsep=1pt]
+\item \textbf{Keys:} \texttt{facility\_id} ($v$), \texttt{period\_t} ($t$), \texttt{split} (\texttt{train}/\texttt{val}/\texttt{test}).
+\item \textbf{Flow Variables (kg):} \texttt{S\_prev\_obs\_kg} ($S^{\mathrm{obs}}_{v,t-1}$), \texttt{I\_vt\_kg} ($I_{v,t}$), \texttt{O\_vt\_kg} ($O_{v,t}$), \texttt{B\_vt\_kg} ($B_{v,t}$, FPS beneficiary issues), \texttt{L\_vt\_kg} ($L_{v,t}$, approved loss).
+\item \textbf{Reconciliation Outputs:} \texttt{S\_exp\_kg} ($S^{\mathrm{exp}}_{v,t}$), \texttt{S\_obs\_kg} ($S^{\mathrm{obs}}_{v,t}$), \texttt{Delta\_vt\_kg} ($\Delta_{v,t} = S^{\mathrm{exp}}_{v,t} - S^{\mathrm{obs}}_{v,t}$), \texttt{tau\_vt\_kg} ($\tau_{v,t} = \max(5.0, 0.01 S^{\mathrm{exp}}_{v,t})$), \texttt{z\_vt} ($z_{v,t} = |\Delta_{v,t}|/\max(S^{\mathrm{exp}}_{v,t},\epsilon)$).
+\item \textbf{Node Graph Signals:} \texttt{pending\_event\_count} (queued offline events at $v$) and \texttt{a\_rule\_vt} ($\mathbf{1}[|\Delta_{v,t}| > \tau_{v,t}]$).
+\end{itemize}
+
+\section{Label Taxonomy and Synthetic Attack Families}
+Table~\ref{tab:labels} summarises the exact class distribution in \texttt{edges.csv} (`5,940` total transfers; `11.68%` anomalous) and how each attack family manifests in the features.
+
+\begin{table}[htbp]
+\caption{Label Distribution and Attack-Family Feature Signatures in \texttt{edges.csv}}
+\label{tab:labels}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}l c l X@{}}
+\toprule
+\textbf{Class / Family} & \textbf{Count} & \textbf{\texttt{label\_anomaly}} & \textbf{Feature Signature \& Why Rules Miss / Catch It} \\
+\midrule
+\texttt{NORMAL} & 5,246 & 0 & Benign scale noise ($\le 0.45\%$); includes 111 CAG bag-weight confounder rows (0.92\%--1.09\%). \\
+\texttt{A1} Phantom dispatch & 50 & 1 & Large shortfall $d_{ij}$ (4\%--18.93\% CAG JPV anchor), \texttt{weighment\_signed}=0, lower $C_e$. \\
+\texttt{A2} En-route hijacking & 56 & 1 & Shortfall (3\%--14\%) + unusual transit duration $\ell_{ij}$ ($2.4\times$--$4.2\times$ baseline). \\
+\texttt{A3} Quantity skimming & 91 & 1 & Repeated positive $d_{ij}$ (1.5\%--4.5\%) on edges leaving \texttt{WAR-002}. \\
+\texttt{A4} Moisture adulteration & 59 & 1 & \texttt{moisture\_ok}=0, weight slightly inflated (+0.2\%--1.5\%), lower $C_e$ (rules fail). \\
+\texttt{A5} Seal compromise & 70 & 1 & \texttt{seal\_match}=0, missing receiver signature, lower $C_e$, small/medium gap (0.8\%--3\%). \\
+\texttt{A6} Recycled slips & 54 & 1 & Reused \texttt{doc\_hash}, lower $C_e$, small/medium gap (0.6\%--2.5\%). \\
+\texttt{A7} Sub-tolerance skim & 295 & 1 & \textbf{All 295 edges have \texttt{rule\_flag}=0} ($\eta \in [0.55\%, 0.92\%] < 1\%$) on \texttt{WAR-003}, \texttt{TRA-002}. \\
+\texttt{A8} Collusive laundering & 19 & 1 & Correlated mismatches + \texttt{seal\_match}=0 on fixed pairs (\texttt{WAR-005}$\to$\texttt{TRA-004}, \texttt{TRA-006}$\to$\texttt{FPS-025}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{How Each Feature & Label Flows Through the Pipeline}
+Figure~\ref{fig:flow} illustrates the exact dataflow from raw CSVs to model training and the hybrid decision rule.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize,>=Stealth,
+  b/.style={draw,rounded corners=2pt,minimum width=2.5cm,minimum height=0.9cm,align=center,fill=blue!6}]
+\node[b] (n1) {\texttt{nodes.csv} + \texttt{snapshots.csv}\\$x_i$: stock, $I, O, z_{v,t}$, pending, type};
+\node[b,right=0.6cm of n1] (n2) {\texttt{edges.csv} Features\\$z_{ij} = [d_{ij}, r_{ij}, \ell_{ij}, C_e]^\top$ + status};
+\node[b,right=0.6cm of n2] (n3) {Train-Only Standardiser\\$\tilde{x} = (x-\mu_{\mathrm{train}})/\sigma_{\mathrm{train}}$};
+\node[b,below=0.7cm of n2] (n4) {Edge-Aware GAT\\Attention $\alpha^{(l,k)}_{ij}$ + $g_{ij}$};
+\node[b,left=0.6cm of n4] (n5) {Weighted BCE Loss\\$y_{ij} \in \{0,1\}$ (\texttt{label\_anomaly})};
+\node[b,right=0.6cm of n4] (n6) {Hybrid Decision $D(e)$\\$C(e) \wedge (a^{\mathrm{rule}}_e \vee p_{ij} \ge \theta^*)$};
+\draw[->] (n1)--(n2); \draw[->] (n2)--(n3); \draw[->] (n3)--(n4);
+\draw[->] (n4)--(n5); \draw[->] (n4)--(n6);
+\end{tikzpicture}}
+\caption{End-to-end feature and label usage across the Edge-Aware GAT and hybrid decision pipeline.}
+\label{fig:flow}
+\end{figure}
+
+\begin{itemize}[leftmargin=6mm,itemsep=2pt]
+\item \textbf{Deterministic Rule Engine:} Uses \texttt{q\_disp\_kg}, \texttt{q\_rec\_kg}, \texttt{S\_prev\_obs\_kg}, \texttt{I\_vt\_kg}, \texttt{O\_vt\_kg}, \texttt{B\_vt\_kg}, \texttt{L\_vt\_kg}, and \texttt{S\_obs\_kg} to compute \texttt{rule\_flag} ($a^{\mathrm{rule}}_e$) and \texttt{a\_rule\_vt}.
+\item \textbf{Edge-Aware GAT Inputs:} Node matrix $X_t$ uses normalised stock, inbound/outbound totals, $z_{v,t}$, \texttt{pending\_event\_count}, and one-hot \texttt{facility\_type}. Edge matrix $Z_t$ uses $d_{ij}, r_{ij}, \ell_{ij}, C_e$, \texttt{time\_since\_prev\_accepted\_hr}, and \texttt{event\_status}.
+\item \textbf{Excluded Features (Privacy):} No beneficiary names, phone numbers, Aadhaar IDs, or addresses exist anywhere in $X_t$, $Z_t$, or on-chain records.
+\item \textbf{Leakage Control:} $\mu_{\mathrm{train}}, \sigma_{\mathrm{train}}$, class weights $(w_0, w_1)$, and decision threshold $\theta^*$ are fitted strictly on \texttt{train}/\texttt{val}; \texttt{test} edges (Days 145--180) never contribute future edges or statistics.
+\end{itemize}
+
+\end{document}

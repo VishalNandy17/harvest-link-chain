@@ -50,10 +50,10 @@ export const GatAnalyticsTab: React.FC = () => {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <BrainCircuit className="h-5 w-5 text-primary" />
-                Edge-Aware Graph Attention Network (GAT) Anomaly Prioritisation (Section VI)
+                Audit-Informed Synthetic Scenario Explorer
               </CardTitle>
               <CardDescription>
-                Learns multi-hop relational dependencies over the supply chain transfer graph G_t = (V, E_t, X_t, Z_t) (Eq 14). Specifically detects distributed sub-tolerance skimming (A7) and collusive entity pairs (A8) where deterministic local rules fail.
+                Synthetic demonstration over the transfer graph. One severe-shortfall scenario is anchored to a CAG-audited Karnataka PDS stock discrepancy; other injected attacks and normal measurement noise remain simulated. This view is not a trained model or validation on real shipment data.
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
@@ -90,7 +90,7 @@ export const GatAnalyticsTab: React.FC = () => {
               <p className="text-2xl font-bold text-amber-500">
                 {predictions.filter(p => p.decision === 'REVIEW').length}
               </p>
-              <p className="text-[11px] text-muted-foreground">Prioritised by GAT score p_ij</p>
+              <p className="text-[11px] text-muted-foreground">Illustrative heuristic risk scores; not trained GAT output</p>
             </div>
             <div className="rounded-lg border bg-card p-3">
               <p className="text-xs text-muted-foreground">Contract-Invalid Violations</p>
@@ -226,10 +226,10 @@ export const GatAnalyticsTab: React.FC = () => {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Reproducible Empirical Baseline Comparison (Section IX-D, Table IV)
+            Heuristic comparison on synthetic scenarios (not an empirical benchmark)
           </CardTitle>
           <CardDescription className="text-xs">
-            Benchmarking deterministic quantity rules against linear, tree-based, and graph neural network baselines under identical synthetic leakage-safe splits.
+            These rows are fixed hand-written scoring rules evaluated on injected examples. No models are trained and there are no leakage-safe data splits in this demo.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -269,7 +269,7 @@ export const GatAnalyticsTab: React.FC = () => {
             </table>
           </div>
           <p className="mt-3 text-[11px] text-muted-foreground">
-            * Note: Edge-Aware GAT outperforms standard GCN/GAT by modeling continuous transfer edge attributes $z_{{ij}}$ (gap, duration, $C_e$), successfully uncovering distributed sub-tolerance skimming (A7) and collusive pair anomalies (A8).
+            * These values are illustrative outputs of hand-coded rules, not learned-model results. The displayed PR-AUC is a weighted proxy, not average precision from a precision-recall curve. Do not cite this table as experimental evidence.
           </p>
         </CardContent>
       </Card>

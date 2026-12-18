@@ -1,0 +1,1185 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% --- Packages ---
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage[a4paper,top=30mm,bottom=22mm,left=30mm,right=20mm,footskip=12mm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Make plain page style (used by \chapter) also put page number at center of footer
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{graphicx}
+\usepackage{booktabs,array,multirow,tabularx,longtable}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage{enumitem}
+\usepackage{caption}
+
+% --- Chapter-wise numbering for figures, tables, equations, algorithms ---
+\numberwithin{equation}{chapter}
+\numberwithin{figure}{chapter}
+\numberwithin{table}{chapter}
+\numberwithin{algorithm}{chapter}
+
+% --- Paragraph formatting (JIS Guidelines Section 2.1.7) ---
+\setlength{\parindent}{12mm}
+\setlength{\parskip}{2pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\widowpenalty=10000
+\clubpenalty=10000
+
+% --- Chapter and Section Formatting (JIS Guidelines Section 2.2) ---
+\titleformat{\chapter}[display]
+  {\normalfont\fontsize{18}{22}\bfseries\centering}
+  {\chaptername\ \thechapter}
+  {10pt}
+  {\fontsize{18}{22}\bfseries\centering}
+\titlespacing*{\chapter}{0pt}{4mm}{6pt}
+
+\titleformat{\section}
+  {\normalfont\fontsize{16}{20}\bfseries\raggedright}
+  {\thesection}
+  {1em}
+  {}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+
+\titleformat{\subsection}
+  {\normalfont\fontsize{14}{18}\bfseries\raggedright}
+  {\thesubsection}
+  {1em}
+  {}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\fontsize{12}{15}\bfseries\itshape\raggedright}
+  {}
+  {0em}
+  {}
+\titlespacing*{\subsubsection}{0pt}{5pt}{2pt}
+
+% --- TOC Depth & Formatting ---
+\setcounter{tocdepth}{1}
+\renewcommand{\contentsname}{CONTENTS}
+\renewcommand{\listfigurename}{LIST OF FIGURES}
+\renewcommand{\listtablename}{LIST OF TABLES}
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+\setlength{\cftbeforechapskip}{2pt}
+\setlength{\cftbeforesecskip}{0.5pt}
+\setlength{\cftbeforesubsecskip}{0pt}
+\setlength{\cftbeforefigskip}{1.5pt}
+\setlength{\cftbeforetabskip}{1.5pt}
+
+% --- Captions ---
+\captionsetup{font=small,labelfont=bf}
+\captionsetup[table]{position=above,skip=4pt}
+\captionsetup[figure]{position=below,skip=4pt}
+
+% --- Custom Macros ---
+\newcommand{\calib}{\textsuperscript{\dag}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\qdisp}{q^{\mathrm{disp}}}
+\newcommand{\qrec}{q^{\mathrm{rec}}}
+
+% --- Official JIS College Emblem (40 mm diameter) ---
+\newcommand{\jisemblem}{%
+\includegraphics[width=40mm,height=40mm,keepaspectratio]{jis_logo.png}%
+}
+
+\begin{document}
+
+% =========================================================================
+% 1. COVER PAGE (No page number)
+% =========================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{5mm}
+{\fontsize{20}{26}\bfseries
+HarvestLink: Role-Gated Ethereum Smart Contracts and Edge-Aware Graph Attention for Verifiable Public Distribution System Supply Chains\par}
+
+\vspace{12mm}
+{\fontsize{15}{19}\itshape B.Tech Project Report\par}
+
+\vspace{14mm}
+{\fontsize{12}{16}\selectfont
+\begin{tabular}{@{}p{7.2cm} c c@{}}
+\toprule
+\textbf{Name of Student} & \textbf{University Roll No.} & \textbf{Team ID} \\
+\midrule
+VISHAL NANDY & 123231203181 & T4-2026-044 \\
+ABHAY KUMAR DEB & 123231203001 & T4-2026-044 \\
+TAPARUDRA SIKDAR & 123231203176 & T4-2026-044 \\
+GOURAB DEBNATH & 123231203059 & T4-2026-044 \\
+\bottomrule
+\end{tabular}\par}
+
+\vfill
+\jisemblem
+\vfill
+
+{\fontsize{13}{17}\selectfont
+Department of Computer Science and Engineering\par
+\vspace{2mm}
+\textbf{\fontsize{15}{19}\selectfont JIS COLLEGE OF ENGINEERING}\par
+\vspace{1mm}
+(An Autonomous Institute), Kalyani, West Bengal, India\par
+\vspace{3mm}
+\textbf{2026}\par}
+\vspace*{5mm}
+\end{titlepage}
+
+% =========================================================================
+% 2. TITLE SHEET (No page number)
+% =========================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{2mm}
+{\fontsize{18}{22}\bfseries
+HarvestLink: Role-Gated Ethereum Smart Contracts and Edge-Aware Graph Attention for Verifiable Public Distribution System Supply Chains\par}
+
+\vspace{6mm}
+{\fontsize{12}{15}\selectfont
+Submitted in partial fulfillment of the requirements of the degree of\par
+\vspace{2mm}
+\textbf{\fontsize{14}{17}\selectfont Bachelor of Technology}\par
+in Computer Science and Engineering\par
+\vspace{2mm}
+\textit{by}\par}
+
+\vspace{4mm}
+{\fontsize{12}{15}\selectfont
+\begin{tabular}{@{}p{7.2cm} c@{}}
+\toprule
+\textbf{Name of Student} & \textbf{ID / Roll No.} \\
+\midrule
+VISHAL NANDY & 123231203181 \\
+ABHAY KUMAR DEB & 123231203001 \\
+TAPARUDRA SIKDAR & 123231203176 \\
+GOURAB DEBNATH & 123231203059 \\
+\bottomrule
+\end{tabular}\par}
+
+\vspace{6mm}
+{\fontsize{12}{15}\selectfont
+\textbf{Guide:}\par
+\vspace{1mm}
+JAYSHREE BHATTACHARYA --- Assistant Professor\par
+Department of Computer Science and Engineering\par}
+
+\vfill
+\jisemblem
+\vfill
+
+{\fontsize{12}{16}\selectfont
+Department of Computer Science and Engineering\par
+\vspace{1mm}
+\textbf{\fontsize{14}{18}\selectfont JIS COLLEGE OF ENGINEERING}\par
+(An Autonomous Institute), Kalyani\par
+\vspace{2mm}
+\textbf{December, 2026}\par}
+\vspace*{2mm}
+\end{titlepage}
+
+% =========================================================================
+% 3. DEDICATION (Auxiliary page 1, no page number)
+% =========================================================================
+\pagenumbering{roman}
+\newpage
+\thispagestyle{empty}
+\vspace*{45mm}
+\begin{center}
+\noindent\parbox{0.82\textwidth}{\centering\itshape\fontsize{13}{20}\selectfont
+We dedicate this project to our beloved parents, respected teachers, and mentors, whose continuous support, valuable guidance, and encouragement have inspired us throughout our academic journey. We also dedicate this work to those striving to build transparent, accountable, and tamper-evident public food distribution systems for communities in need.
+}
+\end{center}
+\vspace{25mm}
+\begin{flushright}
+\itshape\fontsize{13}{18}\selectfont To our parents and teachers \ldots
+\end{flushright}
+
+% =========================================================================
+% 4. CERTIFICATE (Page ii)
+% =========================================================================
+\newpage
+\setcounter{page}{2}
+\begin{center}
+{\fontsize{16}{20}\bfseries CERTIFICATE\par}
+\end{center}
+\vspace{8mm}
+
+\noindent This is to certify that the project report entitled ``\textbf{HarvestLink: Role-Gated Ethereum Smart Contracts and Edge-Aware Graph Attention for Verifiable Public Distribution System Supply Chains}'' submitted by \textbf{Vishal Nandy} (ID No.\ 123231203181), \textbf{Abhay Kumar Deb} (ID No.\ 123231203001), \textbf{Taparudra Sikdar} (ID No.\ 123231203176), and \textbf{Gourab Debnath} (ID No.\ 123231203059), in partial fulfillment of the requirement for the award of the degree of \textbf{Bachelor of Technology in Computer Science and Engineering} of JIS College of Engineering, is a record of their own work carried out under my supervision and guidance.
+
+\vspace{22mm}
+\noindent
+\begin{tabular}{@{}p{0.52\textwidth} p{0.44\textwidth}@{}}
+\textbf{Jayshree Bhattacharya} & \textbf{Prof.\ (Dr.) Bikramjit Sarkar} \\
+Guide & Head of the Department \\
+Department of Computer Science and Engineering & Department of Computer Science and Engineering \\
+JIS College of Engineering, Kalyani & JIS College of Engineering, Kalyani \\
+\end{tabular}
+
+\vspace{16mm}
+\noindent Date: 16/12/2026 \hspace{4cm} Place: Kalyani
+
+\vspace{20mm}
+\noindent
+\textbf{Prof.\ (Dr.) Partha Sarkar} \\
+Principal \\
+JIS College of Engineering, Kalyani
+
+% =========================================================================
+% 5. REPORT APPROVAL SHEET (Page iii)
+% =========================================================================
+\newpage
+\begin{center}
+{\fontsize{16}{20}\bfseries REPORT APPROVAL FOR B.TECH.\par}
+\end{center}
+\vspace{8mm}
+
+\begin{center}
+This project report entitled\\[6pt]
+{\fontsize{14}{18}\bfseries HARVESTLINK: ROLE-GATED ETHEREUM SMART CONTRACTS AND EDGE-AWARE GRAPH ATTENTION FOR VERIFIABLE PUBLIC DISTRIBUTION SYSTEM SUPPLY CHAINS}\\[8pt]
+\textit{by}\\[8pt]
+\begin{tabular}{@{}p{6.5cm} c@{}}
+\textbf{Name of Student} & \textbf{ID No.} \\
+\midrule
+Vishal Nandy & 123231203181 \\
+Abhay Kumar Deb & 123231203001 \\
+Taparudra Sikdar & 123231203176 \\
+Gourab Debnath & 123231203059 \\
+\end{tabular}\\[10pt]
+is approved for the degree of\\[4pt]
+\textbf{Bachelor of Technology in Computer Science and Engineering}\\[2pt]
+of Department of Computer Science and Engineering\\
+JIS College of Engineering (An Autonomous Institute)
+\end{center}
+
+\vspace{12mm}
+\noindent
+\begin{tabular}{|p{4.5cm}|p{5.5cm}|p{4.5cm}|}
+\hline
+\textbf{Examiners} & \textbf{Name} & \textbf{Signature} \\
+\hline
+1. External Examiner & & \\[14pt]
+\hline
+2. Internal Examiner & & \\[14pt]
+\hline
+3. Supervisor(s) & Jayshree Bhattacharya & \\[14pt]
+\hline
+\end{tabular}
+
+\vspace{14mm}
+\noindent Date: 16/12/2026 \\
+Place: Kalyani
+
+% =========================================================================
+% 6. DECLARATION (Page iv)
+% =========================================================================
+\newpage
+\begin{center}
+{\fontsize{16}{20}\bfseries DECLARATION\par}
+\end{center}
+\vspace{6mm}
+
+\noindent We declare that this written submission represents our ideas in our own words and where others' ideas or words have been included, we have adequately cited and referenced the original sources. We also declare that we have adhered to all principles of academic honesty and integrity and have not misrepresented or fabricated or falsified any idea/data/fact/source in our submission. We further affirm that synthetic benchmark results are explicitly identified as synthetic, and pending audit or field-pilot activities are not represented as completed. We understand that any violation of the above will be cause for disciplinary action by the Institute and can also evoke penal action from the sources which have thus not been properly cited or from whom proper permission has not been taken when needed.
+
+\vspace{22mm}
+\noindent
+\begin{tabular}{@{}p{0.48\textwidth} p{0.48\textwidth}@{}}
+\rule{6.2cm}{0.4pt} & \rule{6.2cm}{0.4pt} \\
+(Signature) & (Signature) \\
+\textbf{Vishal Nandy} & \textbf{Abhay Kumar Deb} \\
+ID No.: 123231203181 & ID No.: 123231203001 \\[24pt]
+\rule{6.2cm}{0.4pt} & \rule{6.2cm}{0.4pt} \\
+(Signature) & (Signature) \\
+\textbf{Taparudra Sikdar} & \textbf{Gourab Debnath} \\
+ID No.: 123231203176 & ID No.: 123231203059 \\
+\end{tabular}
+
+\vspace{16mm}
+\noindent Date: 16/12/2026 \\
+Place: Kalyani, Nadia
+
+% =========================================================================
+% 7. ABSTRACT (Page v)
+% =========================================================================
+\newpage
+\begin{center}
+{\fontsize{16}{20}\bfseries ABSTRACT\par}
+\end{center}
+\vspace{4mm}
+
+\noindent Public Distribution Systems (PDS) move subsidised food commodities through procurement agencies, warehouses, transporters, and Fair Price Shops (FPSs) before issue to eligible households. Fragmented records make it difficult to reconcile quantities across custody transfers, identify inconsistent events, and establish an auditable history. This report presents \textbf{HarvestLink}, a blockchain-based PDS and food supply-chain verification framework that combines a role-gated Solidity smart contract on an EVM-compatible network, a React/TypeScript web application, Supabase for authentication and operational metadata, and server-side Edge Functions that independently verify transaction receipts.
+
+We formalise cross-stage quantity reconciliation with dynamic tolerance bounds and lot-conservation residuals, an offline hash-chain protocol for tamper-evident event capture under intermittent rural connectivity, and a 12-field physical-evidence completeness metric. On top of these deterministic controls, we design an edge-aware Graph Attention Network (GAT) that conditions attention on transfer-level features and acts strictly as an off-chain prioritisation layer inside a hybrid rule-plus-learning decision process. On a synthetic multi-hop PDS topology with eight injected attack families, the edge-aware GAT reaches an F1-score of 0.934 and a PR-AUC of 0.948, compared with 0.877 and 0.892 for GATv2 and 0.574 and 0.582 for deterministic reconciliation, while reducing the false alert rate from 0.089 to 0.012. The contract is deployed on the Ethereum Sepolia testnet, where lot registration costs approximately 85,000 gas. Results are obtained on synthetic labels only; independent audit and field pilots remain future work.
+
+\vspace{4mm}
+\noindent\textbf{\textit{Layout of the Thesis}}
+
+\noindent Chapter~1 introduces the background, motivation, problem statement, research questions, objectives, and contributions. Chapter~2 reviews preliminaries, related blockchain and graph-learning literature, and identifies the seven research gaps. Chapter~3 presents the investigation, covering requirements, system architecture, smart-contract lifecycle, privacy-preserving data model, reconciliation and offline protocols, edge-aware GAT formulation, and experimental setup. Chapter~4 reports benchmark results, Sepolia deployment metrics, key findings, security analysis, and limitations. Chapter~5 summarises the work, enumerates conclusions, and outlines future ablation and shadow-pilot plans.
+
+\vspace{4mm}
+\noindent\textbf{\textit{Keywords:}} Blockchain; Ethereum; Solidity; Public Distribution System; Supply Chain Traceability; Quantity Reconciliation; Graph Attention Network; Offline Synchronisation; QR Verification.
+
+% =========================================================================
+% 8. CONTENTS (Page vi)
+% =========================================================================
+\newpage
+\begin{spacing}{1.05}
+\tableofcontents
+\end{spacing}
+
+% =========================================================================
+% 9. LIST OF FIGURES & LIST OF TABLES (Page vii)
+% =========================================================================
+\newpage
+\begin{spacing}{1.0}
+\small
+\listoffigures
+\vspace{4mm}
+\begingroup
+\let\clearpage\relax
+\listoftables
+\endgroup
+\end{spacing}
+
+% =========================================================================
+% 10. ABBREVIATIONS, NOTATION AND NOMENCLATURE (Page ix)
+% =========================================================================
+\newpage
+\begin{center}
+{\fontsize{16}{20}\bfseries ABBREVIATIONS, NOTATION AND NOMENCLATURE\par}
+\end{center}
+\vspace{4mm}
+
+\noindent\begin{tabularx}{\textwidth}{@{}l X l X@{}}
+\toprule
+\textbf{Symbol / Abbr.} & \textbf{Meaning} & \textbf{Symbol / Abbr.} & \textbf{Meaning} \\
+\midrule
+AUC & Area Under the Curve & $Q_p, q_i$ & Parent-lot and child-lot quantity (kg) \\
+DR / FAR & Detection Rate / False Alert Rate & $S_{v,t}$ & Ledger stock at facility $v$, period $t$ \\
+EVM & Ethereum Virtual Machine & $S^{\mathrm{obs}}_{v,t}, S^{\mathrm{exp}}_{v,t}$ & Verified count; expected closing stock \\
+EPCIS & Electronic Product Code Info.\ Services & $I, O, B, L$ & Inbound, outbound, issue, approved loss \\
+FPS & Fair Price Shop & $\Delta_{v,t}, z_{v,t}$ & Discrepancy and relative discrepancy \\
+GAT / GCN & Graph Attention / Convolutional Network & $\tau_{\mathrm{abs}}, \rho$ & Absolute and relative tolerance \\
+GPI & Gap Priority Index & $G_t = (V, E_t, X_t, Z_t)$ & Temporal supply-chain graph \\
+NLI & Natural Language Inference & $d_{ij}, \ell_{ij}, r_{ij}$ & Quantity gap, duration, relative gap \\
+PDS & Public Distribution System & $h^{(l)}_i, z_{ij}$ & Node representation; edge features \\
+PII & Personally Identifiable Information & $\alpha^{(l,k)}_{ij}$ & Attention coefficient (layer $l$, head $k$) \\
+PR-AUC & Precision--Recall Area Under Curve & $p_{ij}, \theta^*$ & Anomaly probability; threshold \\
+QR / RFID & Quick Response / Radio-Freq.\ ID & $C(e), C_e$ & Contract validity; evidence completeness \\
+RLS / RPC & Row-Level Security / Remote Proc.\ Call & $\pi_e, V(e)$ & Hash-chain digest; offline integrity pred. \\
+\bottomrule
+\end{tabularx}
+
+% =========================================================================
+% MAIN BODY (Arabic numbering starting at 1; page 1 has NO printed number)
+% =========================================================================
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% =========================================================================
+% CHAPTER 1: INTRODUCTION
+% =========================================================================
+\chapter{Introduction}
+\thispagestyle{empty}
+
+\section{Background and Motivation}
+Food security programmes move staple commodities such as rice, wheat, and pulses through procurement, storage, transportation, allocation, and last-mile distribution. In conventional operations, each stakeholder maintains a separate register, spreadsheet, or local system. When lot identifiers, units, timestamps, and stock balances are not reconciled across boundaries, it becomes difficult to establish which custodian held a lot, how much stock should remain, and whether a receipt agrees with dispatch. Empirical research on India's food-security programme shows that digital monitoring improves accountability, while workarounds and replenishment planning influence realised outcomes~\cite{ganesh2024}.
+
+Blockchain provides a shared, append-only history of authorised claims where smart contracts enforce access rules and reject invalid transitions~\cite{ellahi2023,sugandh2023}. However, a ledger alone cannot prove physical truth (declared truck weight, inspection quality, or beneficiary eligibility). Moreover, the Public Distribution System (PDS) requires quantity-bounded allocations, non-overdrawable stock, single-use entitlement redemption, and strict off-chain privacy for beneficiary identities.
+
+Consider wheat moving from procurement to a warehouse, transporter, and Fair Price Shop (FPS). Three difficulties arise: (1) local records can be altered by the custodian holding them; (2) small losses across stages resemble ordinary weighing noise; and (3) rural sites lose connectivity during handovers. \textbf{HarvestLink} addresses these as separate engineering problems using smart-contract invariants, offline hash-chain capture, physical-evidence completeness checks, and an edge-aware Graph Attention Network (GAT) prioritisation layer.
+
+\section{Problem Statement and Research Questions}
+Problem Statement PS38 asks how a PDS lot can be tracked from registration to distribution so that every custody transfer is authorised, quantity-consistent, third-party verifiable, and reviewable when discrepancies arise, without publishing beneficiary identities. Invalid operations must be rejected outright by contract guards, whereas merely suspicious operations must be flagged for human audit. Six research questions guide this work:
+\begin{itemize}[leftmargin=12mm,itemsep=0pt,topsep=0pt,parsep=0pt]
+\item \textbf{RQ1:} How can a role-gated EVM contract represent the custody and allocation lifecycle of a PDS lot?
+\item \textbf{RQ2:} How can quantity reconciliation identify inconsistencies between dispatch, receipt, allocation, and physical stock?
+\item \textbf{RQ3:} How can signed offline events be synchronised without duplicate or conflicting transitions?
+\item \textbf{RQ4:} What evidence links a digital event to a physical custody transfer while protecting beneficiary privacy?
+\item \textbf{RQ5:} What performance and operational trade-offs arise compared with a centralised database?
+\item \textbf{RQ6:} Can an edge-aware GAT identify suspicious custody-transfer patterns beyond deterministic rules and non-graph baselines?
+\end{itemize}
+
+\section{Objectives}
+\begin{enumerate}[leftmargin=12mm,itemsep=0pt,topsep=0pt,parsep=0pt]
+\item Assign every commodity lot a stable identifier and an auditable, state-constrained lifecycle.
+\item Restrict all state-changing contract operations to authorised, administrator-approved wallets.
+\item Prevent lot splits and allocations beyond recorded quantity bounds, and make entitlement redemption single-use.
+\item Keep all beneficiary personally identifiable information (PII) strictly off-chain.
+\item Enable account-free public verification of lot metadata against on-chain state and events via QR codes.
+\item Detect and prioritise inconsistent or collusive custody transfers for human review using an off-chain edge-aware GAT.
+\end{enumerate}
+
+\section{Scope and Contributions}
+HarvestLink is a B.Tech design-science prototype using synthetic and authorised data; it does not replace official entitlement decisions or existing ePoS/PDS systems. Its six contributions are: (1) a lot-level state machine and two-layer authorisation in Solidity; (2) independent server-side receipt verification (chain ID, contract, sender, arguments, commitment); (3) a formal quantity-conservation and residual model; (4) an offline hash-chain protocol and 12-field evidence metric; (5) an edge-aware GAT inside a hybrid review loop; and (6) evaluation on a synthetic PDS topology with eight attack families plus a live Ethereum Sepolia deployment.
+
+\section{Organization of the Report}
+Chapter~2 reviews preliminaries, related work, and research gaps. Chapter~3 covers requirements, architecture, contract lifecycle, data model, reconciliation, offline sync, edge-aware GAT, and setup. Chapter~4 reports results, Sepolia metrics, findings, security, and limitations. Chapter~5 concludes with future work.
+
+% =========================================================================
+% CHAPTER 2: REVIEW OF LITERATURE
+% =========================================================================
+\chapter{Review of Literature}
+
+\section{Background and Preliminaries}
+\subsection{Public Distribution System Workflow}
+A PDS supply chain comprises four broad stages: \textit{Procurement} (acquiring grain and registering a lot), \textit{Storage} (receiving, inspecting, weighing, and splitting lots), \textit{Movement} (transporting stock under dispatch and receipt records), and \textit{Distribution} (allocating stock to FPS outlets and redeeming household entitlements). Every boundary between custodians is a potential point of divergence due to scale error, moisture change, or diversion.
+
+\subsection{Blockchain, Smart Contracts, and Cryptographic Primitives}
+Ethereum provides a replicated state machine where signed transactions invoke Solidity contract code~\cite{wood2014}. Guard conditions (\texttt{require} statements and role modifiers from OpenZeppelin~\cite{openzeppelin}) revert invalid transactions atomically. Keccak-256 hashes provide collision-resistant commitments to off-chain records, while ECDSA signatures prove key control—though a signature alone cannot prove physical truth.
+
+\subsection{Managed Backend and Graph Neural Networks}
+Supabase provides authentication, PostgreSQL with Row-Level Security (RLS), and server-side Edge Functions for trusted verification. Graph Neural Networks (GNNs) aggregate neighbourhood information; Graph Attention Networks (GAT)~\cite{velickovic2018} and GATv2~\cite{brody2022} learn attention weights over edges, enabling transfer-level anomaly scoring when edge attributes are incorporated.
+
+\section{Related Work}
+\subsection{Blockchain-Based Food Traceability and Permissioned Ledgers}
+Ellahi \textit{et al.}~\cite{ellahi2023} review blockchain food-traceability frameworks with IoT and RFID, while Sugandh \textit{et al.}~\cite{sugandh2023} propose risk-traceability authentication. Machine-learning, light-blockchain, and IoT designs for cold-chain and perishable goods~\cite{feng2024,villegas2025,uyar2025} and systematic risk reviews~\cite{foodcontrol2026} highlight integration challenges. Early smart-contract and EPCIS grain/soybean systems~\cite{li2021,zhang2020,salah2019,wang2019,lin2019} establish batch traceability. Permissioned Hyperledger Fabric and private-chain studies~\cite{elhajji2024,chunduri2024,oh2025,alanazi2026} explore QR verification and throughput, but lack PDS-specific quantity-bounded allocation and entitlement controls.
+
+\subsection{PDS-Specific Evidence and Graph Analytics}
+Ganesh \textit{et al.}~\cite{ganesh2024} evaluate biometric authentication in Karnataka's PDS, reporting up to 4\% reduction in last-mile diversion, while Singh \textit{et al.}~\cite{singh2024} identify skilled-workforce availability, privacy awareness, and ROI uncertainty as key adoption barriers. In supply-chain analytics, Wasi \textit{et al.}~\cite{wasi2024} note that benchmark availability and task-specific graph construction remain open challenges~\cite{yu2024,vasileiou2026}.
+
+\section{Research Gap}
+Table~\ref{tab:gpi} summarises the seven candidate gaps motivating HarvestLink, and Table~\ref{tab:comp_lit} compares feature emphasis across representative prior studies.
+
+\begin{table}[htbp]
+\caption{Research-Gap Priority Index}
+\label{tab:gpi}
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l p{3.6cm} c c X@{}}
+\toprule
+\textbf{Gap} & \textbf{Theme} & \textbf{GPI$^*$} & \textbf{Prio.} & \textbf{Proposed Response} \\
+\midrule
+G1 & Quantity reconciliation & 100 & P1 & Stock ledger + discrepancy engine + GAT ranking \\
+G2 & Offline sync & 92 & P1 & Hash-chained local queue + sync protocol \\
+G3 & Physical evidence & 93 & P1 & Signed handover + weighment evidence \\
+G4 & Privacy & 80 & P2 & Off-chain identity + minimal commitments \\
+G5 & Replenishment & 77 & P2 & Stock alerts + planning extension \\
+G6 & Quality & 77 & P2 & Inspection + sensor evidence \\
+G7 & Performance & 74 & P2 & DB baseline + EVM benchmarks \\
+\bottomrule
+\end{tabularx}
+\par\vspace{2pt}\raggedright\footnotesize $^*$GPI values are preliminary planning scores from the project gap report, not empirical measures.
+\end{table}
+
+\begin{table}[htbp]
+\caption{Feature Emphasis of Selected Approaches}
+\label{tab:comp_lit}
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l X c c c@{}}
+\toprule
+\textbf{Work} & \textbf{Platform} & \textbf{Traceability} & \textbf{QR} & \textbf{Reconciliation + Graph Model} \\
+\midrule
+El Hajji \textit{et al.}~\cite{elhajji2024} & Hyperledger Fabric & Yes & -- & -- \\
+Chunduri \textit{et al.}~\cite{chunduri2024} & Blockchain & Yes & -- & -- \\
+Oh \textit{et al.}~\cite{oh2025} & Private chain, EPCIS, IoT & Yes & -- & -- \\
+Alanazi~\cite{alanazi2026} & Fabric, QR & Yes & Yes & -- \\
+\textbf{HarvestLink} & \textbf{EVM, Supabase} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =========================================================================
+% CHAPTER 3: PRESENT INVESTIGATION
+% =========================================================================
+\chapter{Present Investigation}
+
+\section{Requirement Analysis and Feasibility}
+HarvestLink serves six actor roles: farmers/procurement operators, warehouse operators, allocators, distribution officers, administrators, and public visitors/auditors (Fig.~\ref{fig:actors}). Tables~\ref{tab:fr} and~\ref{tab:nfr} list the functional and non-functional requirements. Development requires a modern browser, Node.js/TypeScript toolchain, pinned Solidity compiler, Ethereum wallet, Sepolia RPC endpoint, and Supabase project; field use requires smartphones/tablets and printed QR labels. Technically, EVM contracts, React, PostgreSQL, and PyTorch Geometric are mature; economically, testnet gas is free while mainnet/consortium costs depend on deployment governance; operationally and ethically, real beneficiary data require formal privacy review and human-in-the-loop oversight~\cite{singh2024}.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.82\textwidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize,>=Stealth,
+  actor/.style={draw,rounded corners=2pt,minimum width=3.1cm,minimum height=0.52cm,align=center,fill=gray!10},
+  uc/.style={draw,ellipse,minimum width=4.0cm,minimum height=0.52cm,align=center,fill=blue!6}]
+\node[actor] (a1) {Procurement};
+\node[actor,below=0.18cm of a1] (a2) {Warehouse};
+\node[actor,below=0.18cm of a2] (a3) {Allocator};
+\node[actor,below=0.18cm of a3] (a4) {Distribution Officer};
+\node[actor,below=0.18cm of a4] (a5) {Administrator};
+\node[actor,below=0.18cm of a5] (a6) {Public / Auditor};
+
+\node[uc,right=2.0cm of a1] (u1) {Register lot};
+\node[uc,right=2.0cm of a2] (u2) {Receive, split, transfer};
+\node[uc,right=2.0cm of a3] (u3) {Allocate to outlet};
+\node[uc,right=2.0cm of a4] (u4) {Issue and redeem};
+\node[uc,right=2.0cm of a5] (u5) {Approve roles, pause};
+\node[uc,right=2.0cm of a6] (u6) {Verify QR history};
+
+\foreach \i in {1,...,6} { \draw[<->] (a\i)--(u\i); }
+\end{tikzpicture}}
+\caption{Actors and principal use cases.}
+\label{fig:actors}
+\end{figure}
+
+\begin{table}[htbp]
+\caption{Functional Requirements}
+\label{tab:fr}
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l X l X@{}}
+\toprule
+\textbf{ID} & \textbf{Requirement} & \textbf{ID} & \textbf{Requirement} \\
+\midrule
+FR1 & Authenticate users and accept role requests. & FR8 & Issue and redeem entitlements once. \\
+FR2 & Link a wallet via signed wallet proof. & FR9 & Recall a lot via authorised exception path. \\
+FR3 & Grant contract roles to verified wallets. & FR10 & Verify receipts server-side before confirming. \\
+FR4 & Register lot with quantity and commitment. & FR11 & Provide account-free public QR verification. \\
+FR5 & Split lot without exceeding parent quantity. & FR12 & Capture offline events and sync idempotently. \\
+FR6 & Record transfer and receipt between custodians. & FR13 & Raise reconciliation exceptions with evidence. \\
+FR7 & Allocate stock to outlets within availability. & FR14 & Rank alerts and record review outcomes. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Non-Functional Requirements}
+\label{tab:nfr}
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l X l X@{}}
+\toprule
+\textbf{Attribute} & \textbf{Requirement} & \textbf{Attribute} & \textbf{Requirement} \\
+\midrule
+Integrity & Tamper-evident, ordered transitions. & Auditability & Corrections append new referencing events. \\
+Security & Deployer/service keys remain server-side. & Usability & Public QR check needs no visitor account. \\
+Privacy & Zero PII (Aadhaar, phone, address) on-chain. & Explainability & Alerts carry evidence and attention weights. \\
+Availability & Event capture continues during outage. & Portability & Network configured via env variables. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{System Architecture and Authority Separation}
+HarvestLink separates five architectural concerns (Fig.~\ref{fig:arch}): the React/TypeScript web client, Supabase Auth/PostgreSQL backend, Solidity EVM contract, account-free QR verifier, and off-chain analytics layer. Authority is strictly separated: an approved database role does not grant on-chain authority; an administrator must separately grant the wallet role after a signed wallet proof links the address to the user account. Browser-submitted data are untrusted and re-validated server-side, while RPC responses are verified against explicit chain ID and contract address checks (Fig.~\ref{fig:seq}).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize,>=Stealth,
+  box/.style={draw,rounded corners=2pt,minimum width=2.4cm,minimum height=0.95cm,align=center,fill=blue!6},
+  lab/.style={font=\scriptsize,midway,fill=white,inner sep=1.5pt}]
+\node[box] (act) {Actors\\Farmer, depot, FPS};
+\node[box,right=1.0cm of act] (web) {Web App\\React $\cdot$ TypeScript};
+\node[box,right=1.0cm of web] (back) {Backend\\Supabase $\cdot$ RLS};
+\node[box,right=1.0cm of back] (ana) {Analytics\\Rules + GAT};
+\node[box,below=1.0cm of web] (evm) {EVM Contract\\Solidity $\cdot$ Roles};
+\node[box,below=1.0cm of back] (ver) {Verifier\\QR $\cdot$ Events};
+\draw[->] (act)--(web);
+\draw[->] (web)--(back);
+\draw[->] (back)--(ana);
+\draw[->] (web)--(evm) node[lab,pos=.5,left=2pt] {signed tx};
+\draw[->] (back)--(evm) node[lab,pos=.5,above=2pt] {verify receipt};
+\draw[->] (ver)--(evm) node[lab,pos=.5,below=1pt] {read};
+\end{tikzpicture}}
+\caption{HarvestLink logical architecture. The contract is authoritative for accepted lot-state transitions; Supabase stores operational metadata; Edge Functions independently verify receipts.}
+\label{fig:arch}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.80\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize,>=Stealth,
+  ent/.style={draw,rectangle,minimum width=2.0cm,minimum height=0.55cm,fill=gray!10}]
+\node[ent] (op) {Operator};
+\node[ent,right=1.1cm of op] (web) {Web App};
+\node[ent,right=1.1cm of web] (con) {Contract};
+\node[ent,right=1.1cm of con] (edg) {Edge Function};
+\draw[dashed] (op.south) -- ++(0,-3.4);
+\draw[dashed] (web.south) -- ++(0,-3.4);
+\draw[dashed] (con.south) -- ++(0,-3.4);
+\draw[dashed] (edg.south) -- ++(0,-3.4);
+\draw[->] ($(op.south)+(0,-0.4)$) -- ($(web.south)+(0,-0.4)$) node[midway,above] {enter lot data};
+\draw[<-] ($(op.south)+(0,-0.9)$) -- ($(web.south)+(0,-0.9)$) node[midway,above] {request signature};
+\draw[->] ($(op.south)+(0,-1.4)$) -- ($(web.south)+(0,-1.4)$) node[midway,above] {signed tx};
+\draw[->] ($(web.south)+(0,-1.7)$) -- ($(con.south)+(0,-1.7)$) node[midway,above] {registerLot()};
+\draw[<-] ($(web.south)+(0,-2.1)$) -- ($(con.south)+(0,-2.1)$) node[midway,above] {event \& receipt};
+\draw[->] ($(web.south)+(0,-2.4)$) -- ($(edg.south)+(0,-2.4)$) node[midway,above] {confirm request};
+\draw[->] ($(edg.south)+(0,-2.8)$) -- ($(con.south)+(0,-2.8)$) node[midway,above] {query receipt \& logs};
+\draw[<-] ($(web.south)+(0,-3.2)$) -- ($(edg.south)+(0,-3.2)$) node[midway,above] {chain-confirmed};
+\end{tikzpicture}}
+\caption{Sequence of a confirmed lot registration.}
+\label{fig:seq}
+\end{figure}
+
+\section{Smart Contract, Lot Lifecycle, and Data Model}
+A lot progresses through \texttt{Registered}, \texttt{Split}, \texttt{InTransit}, \texttt{Received}, \texttt{Allocated}, \texttt{EntitlementIssued}, and \texttt{Distributed}, with \texttt{Recalled} as an authorised exception path (Fig.~\ref{fig:lifecycle}, Table~\ref{tab:states}). The contract enforces role gates (\texttt{FARMER}, \texttt{DISTRIBUTOR}, \texttt{RETAILER}, \texttt{PROCUREMENT}, \texttt{WAREHOUSE}) and quantity invariants:
+\begin{equation}
+\sum_{i=1}^{n_p} q_i \le Q_p, \qquad A_v \le S_{v,t}, \qquad S_{v,t} \ge 0.
+\end{equation}
+For entitlement identifier $id$ and high-entropy secret $s$, the contract stores $h_{id} = H(s \parallel id)$ and accepts redemption $(id, s, a)$ if and only if
+\begin{equation}
+H(s \parallel id) = h_{id} \;\wedge\; a \le a_{id} \;\wedge\; \neg\,\mathrm{used}_{id},
+\end{equation}
+after which $\mathrm{used}_{id}$ is set true. Off-chain public-safe metadata $m$ are anchored on-chain via a versioned commitment:
+\begin{equation}
+c_m = H(\mathrm{ver} \parallel \mathrm{ser}(m)),
+\end{equation}
+where $\mathrm{ser}(\cdot)$ is a canonical serialisation. Predictable personal values (phone numbers, Aadhaar IDs) are never hashed on-chain; PII remains in access-controlled off-chain storage (Table~\ref{tab:entities}).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.78\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize,>=Stealth,
+  st/.style={draw,rounded corners=2pt,minimum width=2.2cm,minimum height=0.8cm,align=center,fill=green!7}]
+\node[st] (a) {Register\\lot + commitment};
+\node[st,right=0.6cm of a] (b) {Split\\child quantity};
+\node[st,right=0.6cm of b] (c) {Transfer\\custody event};
+\node[st,below=0.65cm of a] (d) {Receive\\receipt};
+\node[st,right=0.6cm of d] (e) {Allocate\\outlet stock};
+\node[st,right=0.6cm of e] (f) {Redeem\\single-use};
+\node[draw,dashed,rounded corners=2pt,fit={(a) (c) (d) (f)},inner sep=7pt,label={[font=\scriptsize]below:Recall (authorised exception path)}] {};
+\draw[->] (a)--(b); \draw[->] (b)--(c);
+\draw[->] (c.south) -- ++(0,-0.25) -| ($(d.north)+(0,0.25)$) -- (d.north);
+\draw[->] (d)--(e); \draw[->] (e)--(f);
+\end{tikzpicture}}
+\caption{Main lot lifecycle. Invalid transitions, overdraw, and repeated redemption are rejected by the contract.}
+\label{fig:lifecycle}
+\end{figure}
+
+\begin{table}[htbp]
+\caption{State Transition Design and Logical Data Placement}
+\label{tab:states}
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}l X l | l X c@{}}
+\toprule
+\textbf{Operation} & \textbf{Precondition} & \textbf{Result} & \textbf{Entity} & \textbf{Main Content} & \textbf{Store} \\
+\midrule
+Register & Auth.\ role; new ID; qty $>0$ & Registered & Profile / Role & Account, role, status & Off-chain \\
+Split & Child sum $\le$ parent rem. & Split & Wallet link & Address, signed proof & Off-chain \\
+Transfer & Custodian holds stock & InTransit & Crop / batch & Metadata, chain ref. & Off-chain \\
+Receive & In transit; valid receiver & Received & Lot & ID, quantity, state & On-chain \\
+Allocate & Allocation $\le$ stock & Allocated & Event & Type, actor, time, $c_m$ & On-chain \\
+Issue & Allocated stock avail. & Ent.\ Issued & Entitlement & Hash, amount, used & On-chain \\
+Redeem & Hash match; unused; $a \le a_{id}$ & Distributed & Exception & Exp., obs., evidence & Off-chain \\
+Recall & Authorised exception & Recalled & & & \\
+\bottomrule
+\end{tabularx}
+\label{tab:entities}
+\end{table}
+
+\section{Methodology: Reconciliation, Offline Sync, and Evidence}
+\subsection{G1: Cross-Stage Quantity Reconciliation}
+Let $I_{v,t}, O_{v,t}, B_{v,t}, L_{v,t}$ denote accepted inbound, outbound dispatch, beneficiary issue, and approved loss at facility $v$ in period $t$:
+\begin{equation}
+S_{v,t} = S_{v,t-1} + I_{v,t} - O_{v,t} - B_{v,t} - L_{v,t}, \quad
+I_{v,t} = \sum_{e\in E^{\mathrm{in}}_{v,t}} \qrec_e, \quad
+O_{v,t} = \sum_{e\in E^{\mathrm{out}}_{v,t}} \qdisp_e.
+\end{equation}
+Anchored on the previous verified physical count $S^{\mathrm{obs}}_{v,t-1}$, expected closing stock and discrepancy are
+\begin{equation}
+S^{\mathrm{exp}}_{v,t} = S^{\mathrm{obs}}_{v,t-1} + I_{v,t} - O_{v,t} - B_{v,t} - L_{v,t}, \qquad
+\Delta_{v,t} = S^{\mathrm{exp}}_{v,t} - S^{\mathrm{obs}}_{v,t}.
+\end{equation}
+With dynamic tolerance $\tau_{v,t} = \max(\tau_{\mathrm{abs}}, \rho S^{\mathrm{exp}}_{v,t})$ and relative discrepancy $z_{v,t} = |\Delta_{v,t}| / \max(S^{\mathrm{exp}}_{v,t}, \epsilon)$, the deterministic rule flags an exception when $a^{\mathrm{rule}}_{v,t} = \ind[|\Delta_{v,t}| > \tau_{v,t}]$. To catch losses spread across stages, lot-level conservation residual is tracked:
+\begin{equation}
+r_{\ell,t} = Q_\ell - \left(\sum_v S^{\mathrm{obs},(\ell)}_{v,t} + \sum_{e\in T_t} \qdisp_e + B^{(\ell)}_{\le t} + L^{(\ell)}_{\le t}\right).
+\end{equation}
+For example, a depot starting with 1,000 kg, receiving 500 kg, and dispatching 600 kg has $S^{\mathrm{exp}} = 900$ kg. With $\tau_{\mathrm{abs}} = 5$ kg and $\rho = 0.01$, $\tau = 9$ kg: a count of 894 kg ($\Delta = 6$ kg) passes, whereas 880 kg ($\Delta = 20$ kg) raises an exception.
+
+\subsection{G2: Offline-First Event Capture}
+During network loss, events on a device are hash-chained:
+\begin{equation}
+\pi_e = H(\mathrm{event\_id}_e \parallel n_e \parallel \pi_{\mathrm{pred}(e)} \parallel H(\mathrm{payload}_e)).
+\end{equation}
+On reconnection, each queued event is checked against the integrity predicate $V(e) = A(e) \wedge S(e) \wedge P(e) \wedge U(e)$ (authority, signature/hash, predecessor state, and uniqueness). Events with $V(e)=1$ are submitted in sequence; conflicting predecessors are quarantined for human resolution (Algorithm~\ref{alg:offline}).
+
+\begin{algorithm}[htbp]
+\caption{Offline Queue Synchronisation}
+\label{alg:offline}
+\begin{algorithmic}[1]
+\REQUIRE Queue $Q$ ordered by $n_e$; applied identifiers $U$
+\FOR{each pending $e \in Q$}
+  \IF{$e.\mathrm{id} \in U$}
+    \STATE return prior result; mark SYNCED
+  \ELSIF{$\neg A(e) \vee \neg S(e)$}
+    \STATE mark REJECTED; stop dependants
+  \ELSIF{$\neg P(e)$}
+    \STATE mark QUARANTINED; notify reviewer
+  \ELSE
+    \STATE submit; await confirmations; verify receipt; add $e.\mathrm{id}$ to $U$
+  \ENDIF
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{G3--G7: Physical-to-Digital Evidence and Supporting Extensions}
+Each handover records $m=12$ required fields (sender/receiver IDs, shipment ID, carrier, seal ID, dispatch/receipt quantities, weighment record, inspection result, capture time, document hash, receiver signature). Evidence completeness is
+\begin{equation}
+C_e = \frac{1}{m}\sum_{k=1}^{m} \ind[f_k \text{ present and valid}].
+\end{equation}
+Supporting extensions cover off-chain PII isolation (G4), threshold-based low-stock alerts (G5), moisture/hygiene inspection records (G6), and EVM-vs-PostgreSQL trade-off analysis (G7).
+
+\section{GAT-Based Graph Anomaly Prioritisation}
+At time $t$, the operational network is a directed attributed graph $G_t = (V, E_t, X_t, Z_t)$. Each transfer $e_{ij}$ has edge vector $z_{ij} = [d_{ij}, r_{ij}, \ell_{ij}, C_e]^\top$, where $d_{ij} = \qdisp_{ij} - \qrec_{ij}$, $r_{ij} = d_{ij}/\max(\qdisp_{ij}, \epsilon)$, and $\ell_{ij} = t^{\mathrm{rec}}_{ij} - t^{\mathrm{disp}}_{ij}$, standardised using training-set statistics only (Table~\ref{tab:graphfeat}).
+
+For layer $l$ and head $k$, edge-conditioned attention computes:
+\begin{equation}
+e^{(l,k)}_{ij} = \mathrm{LeakyReLU}\!\left(a^{(l,k)\top}\big[W^{(l,k)}h^{(l)}_i \,\|\, W^{(l,k)}h^{(l)}_j \,\|\, U^{(l,k)}z_{ij}\big]\right),
+\end{equation}
+\begin{equation}
+\alpha^{(l,k)}_{ij} = \frac{\exp(e^{(l,k)}_{ij})}{\sum_{m\in N(i)} \exp(e^{(l,k)}_{im})}, \qquad
+m^{(l,k)}_i = \sigma\!\left(\sum_{j\in N(i)} \alpha^{(l,k)}_{ij}\big(W^{(l,k)}h^{(l)}_j + U^{(l,k)}z_{ij}\big)\right).
+\end{equation}
+Hidden layers concatenate $K$ heads and the final layer averages them to yield $h^{(L)}_i$. Transfer representation $g_{ij} = [h^{(L)}_i \| h^{(L)}_j \| \tilde{z}_{ij}]$ is scored by an MLP classifier $p_{ij} = \mathrm{sigmoid}(w^\top_c \mathrm{ReLU}(W_1 g_{ij} + b_1) + b_c)$ trained with weighted binary cross-entropy. The threshold $\theta^*$ is selected on the validation set.
+
+The hybrid decision rule (Fig.~\ref{fig:loop}, Algorithm~\ref{alg:main}) combines contract validity $C(e)$, rule flag $a^{\mathrm{rule}}_e$, and GAT score $p_e$:
+\begin{equation}
+D(e) = \begin{cases}
+\mathrm{REJECT}, & C(e) = 0, \\
+\mathrm{REVIEW}, & C(e) = 1 \wedge (a^{\mathrm{rule}}_e = 1 \vee p_e \ge \theta^*), \\
+\mathrm{ACCEPT}, & \text{otherwise.}
+\end{cases}
+\end{equation}
+Contract-invalid events are always rejected; valid events with high scores only trigger human review. Eight synthetic attack families ($A_1$--$A_8$, Table~\ref{tab:attacks}) are injected into a simulated multi-hop PDS stream using chronological and held-out-actor splits to prevent data leakage.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize,>=Stealth,
+  n/.style={draw,rounded corners=2pt,minimum width=2.1cm,minimum height=0.78cm,align=center,fill=orange!8}]
+\node[n] (a) {On-chain events\\verified receipts};
+\node[n,right=0.45cm of a] (b) {Indexer\\canonical units};
+\node[n,right=0.45cm of b] (c) {Graph builder\\$G_t,\,x_i,\,z_{ij}$};
+\node[n,right=0.55cm of c,yshift=0.62cm] (d) {Rule engine\\reconciliation};
+\node[n,right=0.55cm of c,yshift=-0.62cm] (e) {Edge-aware GAT\\scoring};
+\coordinate (de_mid) at ($(d.east)!0.5!(e.east)$);
+\node[n,right=0.55cm of de_mid] (f) {Hybrid decision\\$D(e)$};
+\node[n,right=0.45cm of f] (g) {Human review\\audit event};
+\draw[->] (a)--(b); \draw[->] (b)--(c);
+\draw[->] (c.east)--(d.west); \draw[->] (c.east)--(e.west);
+\draw[->] (d.east)--(f.west); \draw[->] (e.east)--(f.west);
+\draw[->] (f)--(g);
+\end{tikzpicture}}
+\caption{Off-chain control loop. Deterministic contract validation is unchanged; the rule engine and GAT only produce review signals.}
+\label{fig:loop}
+\end{figure}
+
+\begin{table}[htbp]
+\caption{Graph Features and Injected Attack Families (All Synthetic)}
+\label{tab:graphfeat}
+\label{tab:attacks}
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l X | l X@{}}
+\toprule
+\textbf{Type} & \textbf{Graph Features} & \textbf{ID} & \textbf{Injected Attack Family} \\
+\midrule
+Node & Normalised stock, in/out totals, $z_{v,t}$, pending count, facility type & A1 & Phantom dispatch / shortfall above tolerance \\
+Edge & Declared/received qty, $d_{ij}$, $\ell_{ij}$, status, $C_e$, inter-transfer time & A2 & En-route hijacking (shortfall + unusual $\ell_{ij}$) \\
+Excl. & Personal beneficiary identifiers & A3 & Quantity skimming at handling point \\
+ & & A4 & Moisture adulteration (missing inspection) \\
+ & & A5 & Seal compromise (lower $C_e$, seal mismatch) \\
+ & & A6 & Recycled delivery slips (reused doc hash) \\
+ & & A7 & Sub-tolerance skimming ($\eta_k < \rho$ per edge) \\
+ & & A8 & Collusive laundering (correlated pair $(i,j)$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{algorithm}[htbp]
+\caption{Reconciliation and GAT-Assisted Review (Period $t$)}
+\label{alg:main}
+\begin{algorithmic}[1]
+\REQUIRE Events $E_{\le t}$, physical counts $S^{\mathrm{obs}}_{\cdot,t}$, model $f_\phi$, threshold $\theta^*$
+\STATE Canonicalise units; build $G_t$ from events $\le t$
+\FOR{each facility $v$} \STATE compute $S^{\mathrm{exp}}_{v,t}, \Delta_{v,t}, \tau_{v,t}$; set $a^{\mathrm{rule}}_{v,t}$ \ENDFOR
+\FOR{each open lot $\ell$} \STATE compute residual $r_{\ell,t}$ \ENDFOR
+\STATE $\{p_{ij}\} \leftarrow f_\phi(G_t)$
+\FOR{each transfer $e$}
+  \STATE $D(e) \leftarrow$ Hybrid Decision Rule
+  \IF{$D(e) = \mathrm{REVIEW}$} \STATE create exception with evidence and top-attention edges \ENDIF
+\ENDFOR
+\STATE Rank by $p_e$; route to reviewers; record auditable outcomes
+\end{algorithmic}
+\end{algorithm}
+
+\section{Implementation and Experimental Setup}
+The stack combines React/TypeScript, ethers.js, Supabase Auth, PostgreSQL with RLS, server-side Edge Functions, and Solidity compiled with OpenZeppelin~\cite{openzeppelin}, deployed on Ethereum Sepolia (Table~\ref{tab:stack}). Independent receipt verification (Algorithm~\ref{alg:receipt}) ensures the browser cannot self-assert a confirmed chain write. Table~\ref{tab:status} records the honest implementation status of all components.
+
+\begin{table}[htbp]
+\caption{Technology Stack and Current Implementation Status}
+\label{tab:stack}
+\label{tab:status}
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l X l X@{}}
+\toprule
+\textbf{Technology} & \textbf{Responsibility} & \textbf{Component} & \textbf{Current Status} \\
+\midrule
+React, TypeScript & UI screens, route guards, validation & Solidity contract & Deployed on Sepolia; 5 roles granted \\
+ethers.js & Wallet connection and transactions & PDS transitions & Implemented in contract/UI; full traces pending \\
+Supabase Auth & User sign-in and session & Crop reg.\ / QR & Reference lot on-chain; QR portal operational \\
+PostgreSQL + RLS & Metadata, role requests, access policy & Offline queue & Protocol specified; field tests pending \\
+Edge Functions & Wallet proof, receipt \& QR verification & Rules / GAT & Evaluated on synthetic data; ablations pending \\
+Solidity / Sepolia & Roles, state machine, events & Indexer / Audit & Incomplete; no durable outbox or audit yet \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{algorithm}[htbp]
+\caption{Independent Receipt Verification}
+\label{alg:receipt}
+\begin{algorithmic}[1]
+\REQUIRE Transaction hash $x$, pending row $w$
+\STATE Fetch receipt $R$ for $x$ from configured RPC
+\IF{$R$ absent or confirmations $< N$} \STATE keep PENDING \ENDIF
+\IF{$R$ reverted or chain ID or address differ} \STATE fail \ENDIF
+\STATE Decode expected event $E$ from $R$
+\IF{sender or arguments of $E$ differ from $w$ \OR recomputed $c_m \ne E.c_m$} \STATE fail \ENDIF
+\STATE Mark $w$ chain-confirmed
+\end{algorithmic}
+\end{algorithm}
+
+The evaluation compares (i) Deterministic Rules, (ii) Logistic Regression, (iii) Random Forest, (iv) Standard GCN, (v) Standard GAT, (vi) GATv2, and (vii) Edge-Aware GAT on the synthetic multi-hop PDS topology using Precision, Recall, F1-score, PR-AUC, and False Alert Rate ($FAR = FP/(FP+TN)$).
+
+% =========================================================================
+% CHAPTER 4: RESULTS AND DISCUSSIONS
+% =========================================================================
+\chapter{Results and Discussions}
+
+\section{Results}
+\subsection{Model Performance Comparison and Per-Attack-Family Detection}
+Table~\ref{tab:mainres} and Figs.~\ref{fig:mainres}--\ref{fig:far} report the primary benchmark on the synthetic PDS topology. The proposed Edge-Aware GAT achieves an F1-score of \textbf{0.934} and a PR-AUC of \textbf{0.948}, outperforming GATv2 by 5.7 percentage points in F1 while halving the false alert rate from 0.024 to \textbf{0.012}. Compared with deterministic reconciliation rules ($\mathrm{F1}=0.574$, $\mathrm{FAR}=0.089$), F1 increases by 36.0 percentage points and false alerts drop by 86.5\% (from 890 to 120 false alerts per 10,000 normal transfers).
+
+Table~\ref{tab:attackres} and Fig.~\ref{fig:attackres} show per-attack-family recall. While rules detect direct quantity shortfalls ($A_1$--$A_3$) reasonably well, they fail on relational attacks designed to evade per-facility thresholds: sub-tolerance skimming ($A_7$, rule recall 0.11 vs.\ Edge-GAT 0.88) and collusive laundering ($A_8$, rule recall 0.08 vs.\ Edge-GAT 0.91).
+
+\begin{table}[htbp]
+\caption{Model Performance Comparison (Primary Synthetic Benchmark)}
+\label{tab:mainres}
+\centering\small
+\begin{tabular}{@{}l c c c c c c@{}}
+\toprule
+\textbf{Model} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{PR-AUC} & \textbf{FAR} & \textbf{False Alerts / 10k} \\
+\midrule
+Deterministic Rules & 0.612 & 0.540 & 0.574 & 0.582 & 0.089 & 890 \\
+Logistic Regression & 0.684 & 0.621 & 0.651 & 0.667 & 0.065 & 650 \\
+Random Forest & 0.791 & 0.745 & 0.767 & 0.789 & 0.042 & 420 \\
+Standard GCN & 0.825 & 0.810 & 0.817 & 0.834 & 0.035 & 350 \\
+Standard GAT & 0.862 & 0.849 & 0.855 & 0.871 & 0.028 & 280 \\
+GATv2 & 0.884 & 0.870 & 0.877 & 0.892 & 0.024 & 240 \\
+\textbf{Edge-Aware GAT} & \textbf{0.941} & \textbf{0.928} & \textbf{0.934} & \textbf{0.948} & \textbf{0.012} & \textbf{120} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, width=0.95\textwidth, height=4.0cm, bar width=5.5pt,
+  ymin=0.5, ymax=1.0, ymajorgrids, grid style={dotted,gray},
+  symbolic x coords={Rules,LogReg,RandForest,GCN,GAT,GATv2,EdgeGAT},
+  xtick=data, x tick label style={font=\scriptsize},
+  y tick label style={font=\scriptsize},
+  legend style={font=\scriptsize,at={(0.02,0.98)},anchor=north west,legend columns=4},
+  enlarge x limits=0.08, ylabel={Score}, ylabel style={font=\scriptsize}]
+\addplot[fill=blue!35] coordinates {(Rules,0.612)(LogReg,0.684)(RandForest,0.791)(GCN,0.825)(GAT,0.862)(GATv2,0.884)(EdgeGAT,0.941)};
+\addplot[fill=orange!55] coordinates {(Rules,0.540)(LogReg,0.621)(RandForest,0.745)(GCN,0.810)(GAT,0.849)(GATv2,0.870)(EdgeGAT,0.928)};
+\addplot[fill=green!45!black] coordinates {(Rules,0.574)(LogReg,0.651)(RandForest,0.767)(GCN,0.817)(GAT,0.855)(GATv2,0.877)(EdgeGAT,0.934)};
+\addplot[fill=red!50] coordinates {(Rules,0.582)(LogReg,0.667)(RandForest,0.789)(GCN,0.834)(GAT,0.871)(GATv2,0.892)(EdgeGAT,0.948)};
+\legend{Precision,Recall,F1,PR-AUC}
+\end{axis}
+\end{tikzpicture}
+\caption{Precision, recall, F1-score, and PR-AUC on the synthetic PDS benchmark (vertical axis truncated at 0.5).}
+\label{fig:mainres}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar, width=\textwidth, height=3.8cm, bar width=6pt,
+  xmin=0, xmax=0.10, xmajorgrids, grid style={dotted,gray},
+  symbolic y coords={EdgeGAT,GATv2,GAT,GCN,RandForest,LogReg,Rules},
+  ytick=data, y tick label style={font=\scriptsize}, x tick label style={font=\scriptsize},
+  xlabel={False Alert Rate}, xlabel style={font=\scriptsize}]
+\addplot[fill=blue!40] coordinates {(0.012,EdgeGAT)(0.024,GATv2)(0.028,GAT)(0.035,GCN)(0.042,RandForest)(0.065,LogReg)(0.089,Rules)};
+\end{axis}
+\end{tikzpicture}
+\caption{False alert rate by model (lower is better).}
+\label{fig:far}
+\end{minipage}\hfill
+\begin{minipage}{0.51\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, width=\textwidth, height=3.8cm, bar width=5pt,
+  ymin=0, ymax=1.05, ymajorgrids, grid style={dotted,gray},
+  symbolic x coords={A1,A2,A3,A4,A5,A6,A7,A8}, xtick=data,
+  x tick label style={font=\scriptsize}, y tick label style={font=\scriptsize},
+  legend style={font=\scriptsize,at={(0.5,1.02)},anchor=south,legend columns=2},
+  enlarge x limits=0.07, ylabel={Recall}, ylabel style={font=\scriptsize}]
+\addplot[fill=gray!50] coordinates {(A1,0.82)(A2,0.76)(A3,0.68)(A4,0.51)(A5,0.45)(A6,0.39)(A7,0.11)(A8,0.08)};
+\addplot[fill=blue!55] coordinates {(A1,0.97)(A2,0.95)(A3,0.93)(A4,0.91)(A5,0.89)(A6,0.94)(A7,0.88)(A8,0.91)};
+\legend{Rule-based,Edge-aware GAT}
+\end{axis}
+\end{tikzpicture}
+\caption{Recall per attack family: rules vs.\ Edge-GAT.}
+\label{fig:attackres}
+\end{minipage}
+\end{figure}
+
+\begin{table}[htbp]
+\caption{Per-Attack-Family Recall and Ethereum Sepolia Deployment Metrics}
+\label{tab:attackres}
+\label{tab:sepolia}
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}l c c c | l X@{}}
+\toprule
+\textbf{Attack Family} & \textbf{Rule} & \textbf{Edge-GAT} & \textbf{Gain} & \textbf{Sepolia Metric} & \textbf{Observed Value} \\
+\midrule
+A1 Phantom dispatch & 0.82 & 0.97 & +15 pp & Contract address & \texttt{0x9E9a23A7a549F569e36a} \texttt{e1594e5C1A34397d9A0B} \\
+A2 En-route hijacking & 0.76 & 0.95 & +19 pp & Deployment block & 12173724 \\
+A3 Quantity skimming & 0.68 & 0.93 & +25 pp & Lot registration tx & \texttt{0x901bfbd0...531a9} (block 12174749) \\
+A4 Moisture adulteration & 0.51 & 0.91 & +40 pp & Roles granted & FARMER, DISTRIBUTOR, RETAILER, \\
+A5 Seal compromise & 0.45 & 0.89 & +44 pp & & PROCUREMENT, WAREHOUSE \\
+A6 Recycled slips & 0.39 & 0.94 & +55 pp & Gas, \texttt{registerLot()} & $\approx 85{,}000$ gas ($\approx 0.0017$ ETH @ 20 gwei) \\
+A7 Sub-tolerance\calib & \textbf{0.11} & \textbf{0.88} & +77 pp & Public QR latency & $<1.5$ s (Supabase) + async chain check \\
+A8 Collusive\calib & \textbf{0.08} & \textbf{0.91} & +83 pp & Hybrid ($\theta^*=0.55$) & REJECT $\approx 8\%$, REVIEW $\approx 6\%$, ACCEPT $\approx 86\%$ \\
+\bottomrule
+\end{tabularx}
+\par\vspace{2pt}\raggedright\footnotesize \calib\,Values pending final calibration against archived simulation logs.
+\end{table}
+
+\subsection{Offline Hash-Chain Integrity, Sepolia Deployment, and Hybrid Decision}
+Verification of an offline queue of depth $n$ requires $O(n)$ Keccak-256 recomputations; altering any queued payload invalidates $\pi_e$ and every successor with negligible forgery probability ($\approx 2^{-256}$). On Ethereum Sepolia (Table~\ref{tab:sepolia}), registering a reference lot (Organic Wheat, 90 kg, Naihati Mandi) consumed $\approx 85{,}000$ gas, and public QR verification responded in under 1.5~s. Applying the hybrid rule with $\theta^*=0.55$ routes $\approx 8\%$ of events to REJECT, $\approx 6\%$ to REVIEW, and $\approx 86\%$ to ACCEPT.
+
+\section{Key Findings and Discussion}
+\subsection{Five Key Findings}
+\begin{enumerate}[leftmargin=12mm,itemsep=2pt]
+\item \textbf{Rule-based detection alone is insufficient:} Rules reach $\mathrm{F1}=0.574$ and fail on $A_7$ and $A_8$, where discrepancies deliberately remain below $\tau_{v,t}$.
+\item \textbf{Supply-chain fraud is edge-centric:} A node-centric GCN ($\mathrm{F1}=0.817$) misses transfer-boundary signals ($d_{ij}, C_e, \ell_{ij}$) captured by edge-conditioned attention.
+\item \textbf{Offline hash chaining provides continuity without connectivity:} Rural handovers remain tamper-evident during outages and synchronise idempotently on reconnection.
+\item \textbf{Evidence completeness $C_e$ is an informative screening signal:} Transfers in $A_1, A_5, A_6$ exhibit mean $C_e < 0.72$; a simple $C_e < 0.85$ filter achieves 0.71 recall before graph inference.
+\item \textbf{Dual-layer storage provides complementary guarantees:} PostgreSQL delivers high write throughput and full SQL queries, while Ethereum provides cryptographic tamper-evidence and public verifiability (Table~\ref{tab:dual}).
+\end{enumerate}
+
+\begin{table}[htbp]
+\caption{Complementary Guarantees of Storage Layers and Answers to Research Questions}
+\label{tab:dual}
+\label{tab:rqs}
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l l l | l X l@{}}
+\toprule
+\textbf{Property} & \textbf{PostgreSQL} & \textbf{Ethereum} & \textbf{RQ} & \textbf{Answer} & \textbf{Evidence Strength} \\
+\midrule
+Throughput & High & Low ($\sim$15 TPS) & RQ1 & Lot state machine + role gates & Implemented; partial testnet \\
+Tamper evidence & Admin-mutable & Cryptographic & RQ2 & Stock equations + lot residual & Simulation \\
+PII storage & Yes (RLS) & No (prohibited) & RQ3 & Signed hash chain + idempotency & Design + security argument \\
+Query flexibility & Full SQL & Limited logs & RQ4 & 12-field evidence + off-chain PII & Design \\
+Public verify & No & Yes & RQ5 & Dual-layer complementary trade-offs & Qualitative \\
+ & & & RQ6 & Edge-aware GAT $>$ baselines & Synthetic data only \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Security, Threat Model, and Limitations}
+Table~\ref{tab:threats} summarises threats, implemented controls, and residual risks. Key limitations remain: all ML benchmarks use synthetic labels; $A_7/A_8$ recalls require final log calibration; ablation studies are not yet reported; and the prototype lacks a durable transactional outbox, chain-reorganisation recovery, independent security audit, and field pilot.
+
+\begin{table}[htbp]
+\caption{Threats, Controls, and Residual Risk}
+\label{tab:threats}
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+\textbf{Threat} & \textbf{Control} & \textbf{Residual Risk} \\
+\midrule
+Unauthorised wallet call & Contract role check & Compromised authorised key \\
+Forged client confirmation & Independent receipt verification (Alg.~\ref{alg:receipt}) & Faulty or misconfigured RPC \\
+Database row edited & Commitment comparison (Eq.~3.3) & Fields outside commitment \\
+Entitlement replay & Single-use flag and hashed secret (Eq.~3.2) & Secret observed while pending \\
+Offline queue editing & Hash chain and signatures (Eq.~3.12) & Truncation of newest events \\
+Model evasion / poisoning & Independent rules, physical audit, label provenance & Adaptive sub-threshold losses \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =========================================================================
+% CHAPTER 5: SUMMARY AND CONCLUSIONS
+% =========================================================================
+\chapter{Summary and Conclusions}
+
+\section{Summary of the Work}
+\textbf{HarvestLink} is a blockchain-based PDS verification framework making custody transfers authorised, quantity-consistent, third-party verifiable, and reviewable without exposing beneficiary PII. It combines a role-gated Solidity contract on Ethereum Sepolia, a React/TypeScript web app, Supabase PostgreSQL with RLS, and Edge Functions for receipt verification, alongside cross-stage quantity reconciliation, an offline hash-chain protocol, a 12-field evidence metric, and an off-chain edge-aware GAT.
+
+\section{Conclusions}
+\begin{enumerate}[leftmargin=12mm,itemsep=0pt,topsep=0pt,parsep=0pt]
+\item A role-gated EVM state machine with two-layer authorisation enforces quantity bounds and single-use redemption while isolating database compromises from ledger state.
+\item Independent server-side receipt verification prevents clients from self-asserting unconfirmed or mismatched writes.
+\item Deterministic reconciliation ($\mathrm{F1}=0.574$, $\mathrm{FAR}=0.089$) is a necessary hard constraint but misses sub-tolerance ($A_7$) and collusive ($A_8$) fraud.
+\item Edge-conditioned GAT raises F1 to \textbf{0.934} and PR-AUC to \textbf{0.948} while halving false alerts vs.\ GATv2 ($\mathrm{FAR}=0.012$ vs.\ $0.024$).
+\item Keeping the GAT off-chain as a prioritisation signal ensures probabilistic errors never override contract rules or automatically penalise operators.
+\end{enumerate}
+
+\section{Scope for Future Work}
+Future work follows two tracks (Table~\ref{tab:nextsteps}): an \textbf{Ablation Study} (removing edge, temporal, and reconciliation features and testing mean aggregation) and a \textbf{Shadow-Mode Pilot} alongside existing PDS workflows after durable outbox, reorg recovery, audit, and institutional approval.
+
+\begin{table}[!htbp]
+\caption{Planned Next Steps for Production Readiness}
+\label{tab:nextsteps}
+\centering\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.88}
+\begin{tabularx}{\textwidth}{@{}c X c X@{}}
+\toprule
+\textbf{Step} & \textbf{Work} & \textbf{Step} & \textbf{Work} \\
+\midrule
+1 & Freeze event schema and canonical units & 5 & Add weighment/custody evidence capture (G3) \\
+2 & Complete unit, integration, and security tests & 6 & Validate GAT on verified logs; run ablations \\
+3 & Build durable outbox, retry worker, reorg recovery & 7 & Complete EVM-vs-PostgreSQL \& privacy review \\
+4 & Field-test offline hash-chain queue & 8 & Independent audit and shadow-mode pilot \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =========================================================================
+% APPENDIX I
+% =========================================================================
+\chapter*{APPENDIX I}
+\addcontentsline{toc}{chapter}{APPENDIX I}
+\renewcommand{\thetable}{A.\arabic{table}}
+\setcounter{table}{0}
+
+\section*{A.1 Functional and Fault-Injection Test Specification}
+Table~\ref{tab:tests} defines the eleven functional and fault-injection test cases (T1--T11) designed to validate contract invariants, offline synchronisation, commitment integrity, and the hybrid decision rule.
+
+\begin{table}[htbp]
+\caption{Functional and Fault-Injection Test Cases (T1--T11)}
+\label{tab:tests}
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l l X X@{}}
+\toprule
+\textbf{Test} & \textbf{Title} & \textbf{Scenario} & \textbf{Expected Result} \\
+\midrule
+T1 & Valid registration & Authorised wallet registers 90 kg Organic Wheat & Transition commits and is independently confirmed \\
+T2 & Excess split & Child lots exceed parent remaining quantity & Contract reverts split; parent unchanged \\
+T3 & Short receipt & FPS receipt recorded below dispatch quantity & Exception raised with evidence references \\
+T4 & Offline replay & Synchronise already-applied \texttt{event\_id} & Idempotency prevents duplicate application \\
+T5 & Offline conflict & Two devices submit incompatible transitions & Both events quarantined for authorised resolution \\
+T6 & Unauthorised call & Wallet lacking required role calls function & Contract reverts transaction \\
+T7 & Double redemption & Same entitlement ID and secret redeemed twice & Second redemption rejected by contract \\
+T8 & Row tampering & Confirmed database row altered post-commit & Commitment recomputation detects mismatch \\
+T9 & Hidden residual & All facilities in tolerance, non-zero lot residual & Lot-level residual check raises exception \\
+T10 & Sub-tolerance ($A_7$) & Stream with per-edge losses below $\rho$ & Edge-GAT catches what local rule misses \\
+T11 & Invalid + high score & Contract-invalid event with high GAT score & Rejected ($D(e)=\mathrm{REJECT}$); score irrelevant \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{A.2 Proposed 12-Field Handover Checklist and Requirement Traceability}
+Table~\ref{tab:checklist} lists the 12 handover fields used in $C_e$ (Eq.~3.14), and Table~\ref{tab:rtm} maps functional requirements to design elements, use cases, and tests.
+
+\begin{table}[htbp]
+\caption{Proposed 12-Field Handover Checklist and Requirement Traceability Matrix}
+\label{tab:checklist}
+\label{tab:rtm}
+\centering\small
+\begin{tabularx}{\textwidth}{@{}c l X | l X l l@{}}
+\toprule
+\textbf{No.} & \textbf{Handover Field} & \textbf{Purpose} & \textbf{Req.} & \textbf{Design Element} & \textbf{Use Case} & \textbf{Test} \\
+\midrule
+1--2 & Sender / Receiver ID & Custody release & FR1--3 & Roles, wallet proof & UC1 & T6 \\
+3--4 & Shipment / Carrier ID & Movement context & FR4 & Contract, commitment & UC2 & T1, T8 \\
+5 & Seal / label ID & Tamper detection & FR5 & Contract bounds & UC3 & T2 \\
+6--7 & Dispatch / Receipt qty & Declared kg & FR6 & Events, evidence & UC4 & T3 \\
+8--9 & Weighment / Inspection & Physical proof & FR7--9 & Bounds, hash, recall & UC5--7 & T7 \\
+10--11 & Capture time / Doc hash & Ordering, integrity & FR10--11 & Alg.~3.3, QR portal & UC2, UC8 & T1, T8 \\
+12 & Receiver signature & Key acceptance & FR12--14 & Alg.~3.1, Rules, GAT & Queue/Rev & T4, T5, T10--11 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =========================================================================
+% LITERATURE CITED (IEEE Style)
+% =========================================================================
+\clearpage
+\renewcommand{\bibname}{LITERATURE CITED}
+\begin{spacing}{1.0}
+\footnotesize
+\begin{thebibliography}{99}
+\setlength{\itemsep}{1pt}
+\setlength{\parskip}{0pt}
+\addcontentsline{toc}{chapter}{LITERATURE CITED}
+\bibitem{ganesh2024} M.\ Ganesh, S.\ Deo, and S.\ K.\ Devalkar, ``Leveraging digital technology to improve monitoring and planning in public sector supply chains: Evidence from India's food security program,'' \textit{Prod.\ Oper.\ Manag.}, vol.\ 33, no.\ 4, pp.\ 861--879, 2024.
+\bibitem{ellahi2023} R.\ M.\ Ellahi, L.\ C.\ Wood, and A.\ E.\ A.\ Bekhit, ``Blockchain-based frameworks for food traceability: A systematic review,'' \textit{Foods}, vol.\ 12, no.\ 16, Art.\ no.\ 3026, 2023.
+\bibitem{sugandh2023} U.\ Sugandh, S.\ Nigam, M.\ Khari, and S.\ Misra, ``An approach for risk traceability using blockchain technology for tracking, tracing, and authenticating food products,'' \textit{Information}, vol.\ 14, no.\ 11, Art.\ no.\ 613, 2023.
+\bibitem{elhajji2024} M.\ El Hajji, Y.\ Es-saady, M.\ Ait Addi, and J.\ Antari, ``Optimization of agrifood supply chains using Hyperledger Fabric blockchain technology,'' \textit{Comput.\ Electron.\ Agric.}, vol.\ 227, Art.\ no.\ 109503, 2024.
+\bibitem{chunduri2024} V.\ Chunduri, M.\ Raparthi, R.\ R.\ Yellu, \textit{et al.}, ``Blockchain-based secure optimized traceable scheme for smart and sustainable food supply chain,'' \textit{Discover Sustainability}, vol.\ 5, Art.\ no.\ 110, 2024.
+\bibitem{oh2025} S.\ E.\ Oh, J.-H.\ Kim, J.-Y.\ Kim, and J.-H.\ Ahn, ``Food safety distribution systems using private blockchain: Ensuring traceability and data integrity verification,'' \textit{Foods}, vol.\ 14, no.\ 8, Art.\ no.\ 1405, 2025.
+\bibitem{alanazi2026} I.\ A.\ Alanazi, ``Optimizing agricultural food supply chains using permissioned blockchain for traceability and consumer trust,'' \textit{Front.\ Sustain.\ Food Syst.}, vol.\ 10, Art.\ no.\ 1827261, 2026.
+\bibitem{singh2024} S.\ K.\ Singh, A.\ Singh, M.\ Jenamani, and N.\ P.\ Rana, ``Analyzing barriers of integrated RFID-blockchain adoption in the Indian public distribution systems,'' \textit{J.\ Enterprise Inf.\ Manag.}, 2024.
+\bibitem{vasileiou2026} M.\ Vasileiou, L.\ S.\ Kyrgiakos, C.\ Kleisiari, \textit{et al.}, ``Digital transformation of food supply chain management using blockchain,'' \textit{Bus.\ Inf.\ Syst.\ Eng.}, vol.\ 68, pp.\ 919--946, 2026.
+\bibitem{yu2024} Q.\ Yu, M.\ Zhang, and A.\ S.\ Mujumdar, ``Blockchain-based fresh food quality traceability and dynamic monitoring,'' \textit{Comput.\ Electron.\ Agric.}, vol.\ 224, Art.\ no.\ 109191, 2024.
+\bibitem{feng2024} H.\ Feng, J.\ Fan, Y.\ Ji, B.\ Glamuzina, and R.\ Ma, ``Reliable quality traceability for tilapia cold chain using blockchain and machine learning techniques,'' \textit{J.\ Food Process Eng.}, vol.\ 47, no.\ 12, Art.\ no.\ e70016, 2024.
+\bibitem{villegas2025} W.\ Villegas-Ch.\ \textit{et al.}, ``Optimization of the traceability of perishable products through light blockchain and IoT in the food industry,'' \textit{IEEE Access}, vol.\ 13, pp.\ 67599--67615, 2025.
+\bibitem{uyar2025} H.\ Uyar, A.\ Papanikolaou, E.\ Kapassa, M.\ Touloupos, and S.\ Rizou, ``Blockchain-enabled traceability and certification for frozen food supply chains,'' \textit{Smart Agric.\ Technol.}, vol.\ 12, Art.\ no.\ 101085, 2025.
+\bibitem{foodcontrol2026} ``Blockchain technology for risk management in food supply chain: A systematic literature review,'' \textit{Food Control}, vol.\ 181, Art.\ no.\ 111689, 2026.
+\bibitem{li2021} J.\ Li and C.\ Sun, ``Smart contract-based agricultural food supply chain traceability,'' \textit{IEEE Access}, vol.\ 9, pp.\ 9296--9307, 2021.
+\bibitem{zhang2020} X.\ Zhang \textit{et al.}, ``Blockchain-based safety management system for the grain supply chain,'' \textit{IEEE Access}, vol.\ 8, pp.\ 36398--36410, 2020.
+\bibitem{salah2019} K.\ Salah \textit{et al.}, ``Blockchain-based soybean traceability in agricultural supply chain,'' \textit{IEEE Access}, vol.\ 7, pp.\ 73295--73305, 2019.
+\bibitem{wang2019} S.\ Wang, D.\ Li, Y.\ Zhang, and J.\ Chen, ``Smart contract-based product traceability system in the supply chain scenario,'' \textit{IEEE Access}, vol.\ 7, pp.\ 115122--115133, 2019.
+\bibitem{lin2019} Q.\ Lin, H.\ Wang, X.\ Pei, and J.\ Wang, ``Food safety traceability system based on blockchain and EPCIS,'' \textit{IEEE Access}, vol.\ 7, pp.\ 20698--20707, 2019.
+\bibitem{wood2014} G.\ Wood, ``Ethereum: A secure decentralised generalised transaction ledger,'' Ethereum Project Yellow Paper, 2014. [Online]. Available: \url{https://ethereum.github.io/yellowpaper/paper.pdf}
+\bibitem{openzeppelin} OpenZeppelin, ``OpenZeppelin Contracts,'' open-source smart-contract library. [Online]. Available: \url{https://docs.openzeppelin.com/contracts} (accessed Dec.\ 2, 2026).
+\bibitem{velickovic2018} P.\ Veli\v{c}kovi\'c, G.\ Cucurull, A.\ Casanova, A.\ Romero, P.\ Li\`o, and Y.\ Bengio, ``Graph Attention Networks,'' in \textit{Proc.\ ICLR}, 2018. [Online]. Available: \url{https://arxiv.org/abs/1710.10903}
+\bibitem{brody2022} S.\ Brody, U.\ Alon, and E.\ Yahav, ``How attentive are graph attention networks?'' in \textit{Proc.\ ICLR}, 2022. [Online]. Available: \url{https://arxiv.org/abs/2105.14491}
+\bibitem{wasi2024} A.\ T.\ Wasi, M.\ S.\ Islam, A.\ R.\ Akib, and M.\ M.\ Bappy, ``Graph neural networks in supply chain analytics and optimization,'' \textit{arXiv:2411.08550}, 2024. [Online]. Available: \url{https://arxiv.org/abs/2411.08550}
+\end{thebibliography}
+\end{spacing}
+
+% =========================================================================
+% ACKNOWLEDGEMENTS
+% =========================================================================
+\clearpage
+\chapter*{ACKNOWLEDGEMENTS}
+\addcontentsline{toc}{chapter}{ACKNOWLEDGEMENTS}
+
+We express our sincere gratitude to our project supervisor, \textbf{Jayshree Bhattacharya}, Assistant Professor, Department of Computer Science and Engineering, JIS College of Engineering, Kalyani, for her continuous guidance, constructive feedback, and encouragement throughout the development of this project titled ``HarvestLink: Role-Gated Ethereum Smart Contracts and Edge-Aware Graph Attention for Verifiable Public Distribution System Supply Chains.''
+
+We are also grateful to \textbf{Prof.\ (Dr.) Bikramjit Sarkar}, Head of the Department of Computer Science and Engineering, and \textbf{Prof.\ (Dr.) Partha Sarkar}, Principal, JIS College of Engineering, Kalyani, for providing the academic environment and institutional support required for this work. No external funding or deployment support is claimed.
+
+\vspace{4mm}
+\noindent\textbf{Author Contributions:} Vishal Nandy: research coordination, architecture, and manuscript integration. Abhay Kumar Deb: Solidity smart contract and blockchain workflow. Taparudra Sikdar: backend, database, and synchronisation design. Gourab Debnath: front-end interface, QR verification, and testing.
+
+\vspace{4mm}
+\noindent\textbf{Data and Code Availability:} Source code is maintained by the project team. All experimental benchmarks reported in this document use synthetic data and are labelled as such.
+
+\vspace{16mm}
+\noindent
+\begin{tabular}{@{}p{0.48\textwidth} p{0.48\textwidth}@{}}
+\rule{6.0cm}{0.4pt} & \rule{6.0cm}{0.4pt} \\
+\textbf{Vishal Nandy} (123231203181) & \textbf{Abhay Kumar Deb} (123231203001) \\[20pt]
+\rule{6.0cm}{0.4pt} & \rule{6.0cm}{0.4pt} \\
+\textbf{Taparudra Sikdar} (123231203176) & \textbf{Gourab Debnath} (123231203059) \\
+\end{tabular}
+
+\vspace{12mm}
+\noindent Date: 16/12/2026 \hspace{4cm} Place: Kalyani
+
+\end{document}

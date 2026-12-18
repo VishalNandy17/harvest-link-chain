@@ -1,0 +1,3 @@
+stock_record_id,facility_id,facility_type,reporting_period,commodity,unit,opening_stock,inbound_quantity,outbound_quantity,beneficiary_distribution,permitted_loss,expected_available_qtl,physical_closing_stock,discrepancy_qtl,anomaly_yes_no,audit_status,audit_source
+CAG-T13-RICE-STOCK,CAG-KA-FPS-001,fps,2022-09-03,Rice,qtl,4.30,75.00,,,,79.30,66.50,12.80,1,audit_observed_discrepancy_followup_recouped,Report 5 of 2024 Table 13 p.28 / PDF p.52
+CAG-T13-RAGI-STOCK,CAG-KA-FPS-001,fps,2022-09-03,Ragi,qtl,1.12,75.00,,,,76.12,59.50,16.62,1,audit_observed_discrepancy_followup_recouped,Report 5 of 2024 Table 13 p.28 / PDF p.52

@@ -12,6 +12,8 @@
  * - Hybrid Decision Rule D(e) in Eq (27): REJECT / REVIEW / ACCEPT
  */
 
+import { PDS_AUDIT_CALIBRATION } from './pdsAuditCalibration';
+
 export interface SupplyChainNode {
   id: string; // Entity ID (e.g., "PROC-01", "WH-03", "FPS-12")
   name: string;
@@ -249,8 +251,19 @@ export function runEdgeAwareGAT(
  * Injects families A1 through A8 into a clean baseline supply-chain dataset.
  */
 export function generateSyntheticSupplyChainDataset(
-  seedCount = 30
+  seedCount = 30,
+  seed = 20261216
 ): { nodes: SupplyChainNode[]; edges: SupplyChainEdge[] } {
+  // Seeded generation makes the audit-informed synthetic scenarios reproducible.
+  let randomState = seed >>> 0;
+  const random = () => {
+    randomState += 0x6d2b79f5;
+    let value = randomState;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+
   const nodes: SupplyChainNode[] = [
     { id: 'PROC-01', name: 'Nadia Mandi Procurement', type: 'procurement', currentStock: 12500, inboundTotal: 25000, outboundTotal: 12500, recentDiscrepancyRatio: 0.001, pendingEventCount: 0 },
     { id: 'PROC-02', name: 'Burdwan Grain Depot', type: 'procurement', currentStock: 18000, inboundTotal: 30000, outboundTotal: 12000, recentDiscrepancyRatio: 0.002, pendingEventCount: 0 },
@@ -264,12 +277,12 @@ export function generateSyntheticSupplyChainDataset(
   ];
 
   const edges: SupplyChainEdge[] = [];
-  const baseTimestamp = Date.now() - 30 * 24 * 3600 * 1000;
+  const baseTimestamp = Date.UTC(2026, 0, 1);
 
   for (let i = 1; i <= seedCount; i++) {
     const lotId = `LOT-2026-${1000 + i}`;
     const dispatchQty = 2000 + (i % 5) * 500;
-    let receivedQty = dispatchQty - (Math.random() * 4 - 2); // normal ±2kg scale noise
+    let receivedQty = dispatchQty - (random() * 4 - 2); // synthetic ±2kg noise; not calibrated by the CAG sample
     let deliveryDurationHours = 12 + (i % 6) * 4;
     let evidenceCompleteness = 0.92;
     let contractValid = true;
@@ -279,8 +292,9 @@ export function generateSyntheticSupplyChainDataset(
 
     // Inject synthetic anomaly patterns
     if (i === 4) {
-      // A1: Material Shortfall (> 5% missing)
-      receivedQty = dispatchQty * 0.91;
+      // A1: severe shortfall anchored to one audited CAG stock case (18.9294%).
+      // This is a scenario magnitude anchor, not a direct transfer-level observation.
+      receivedQty = dispatchQty * (1 - PDS_AUDIT_CALIBRATION.highSeverityStockShortfallRatio);
       groundTruthAnomaly = true;
       ruleFlag = true;
       anomalyFamily = 'A1';
@@ -298,9 +312,10 @@ export function generateSyntheticSupplyChainDataset(
       anomalyFamily = 'A6';
     } else if (i >= 15 && i <= 18) {
       // A7: Distributed sub-tolerance skimming!
-      // Each individual transfer has a 0.7% loss (below standard 1% tolerance),
-      // but across 4 shipments, cumulative loss is material!
-      receivedQty = dispatchQty * 0.993; // 0.7% skimming
+      // The per-edge magnitude is anchored to the CAG table-10 median (~1% gross/net
+      // accounting discrepancy) and kept just below the 1% rule tolerance. This is
+      // a stress-test parameter, not a claim that the audit observed intentional skimming.
+      receivedQty = dispatchQty * (1 - PDS_AUDIT_CALIBRATION.bagWeightAccountingDiscrepancyRatioMedian);
       groundTruthAnomaly = true;
       ruleFlag = false; // Bypasses deterministic single-facility rule!
       anomalyFamily = 'A7';

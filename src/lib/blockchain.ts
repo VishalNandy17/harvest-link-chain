@@ -551,6 +551,7 @@ class BlockchainService {
   // Public method to get product count
   public async getProductCount(): Promise<number> {
     const contract = await this.getContract();
+    if (typeof (contract as any).productCount !== 'function') return 0;
     const count = await contract.productCount();
     return Number(count);
   }
@@ -558,6 +559,7 @@ class BlockchainService {
   // Public method to get batch count
   public async getBatchCount(): Promise<number> {
     const contract = await this.getContract();
+    if (typeof (contract as any).batchCount !== 'function') return 0;
     const count = await contract.batchCount();
     return Number(count);
   }
@@ -573,6 +575,9 @@ class BlockchainService {
     eventName: string,
     transform: (event: any) => Promise<BlockchainEvent>
   ): Promise<() => void> {
+    if (!contract.interface.hasEvent(eventName)) {
+      return () => {};
+    }
     const listener = async (...args: any[]) => {
       try {
         const event = args[args.length - 1] as EventLog;

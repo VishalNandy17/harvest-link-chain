@@ -34,13 +34,20 @@ export function DashboardFrame({ children }: { children: React.ReactNode }) {
   const home = homeForRole(userRole);
 
   const links = [
-    { label: "Active Overview", to: home, icon: LayoutDashboard },
-    { label: "PDS Operations Hub", to: "/pds", icon: Boxes },
-    { label: "Farmer (Lot & QR)", to: "/dashboards/farmer", icon: Tractor },
-    { label: "Distributor (Transit)", to: "/dashboards/distributor", icon: Truck },
-    { label: "Retailer (FPS Store)", to: "/dashboards/retailer", icon: Store },
-    { label: "Consumer (Verify)", to: "/dashboards/consumer", icon: UserCheck },
-    { label: "Admin Oversight", to: "/dashboards/admin", icon: ShieldAlert },
+    { label: "1. Farmer (Register Lot & QR)", to: "/dashboards/farmer", role: UserRole.FARMER, icon: Tractor },
+    { label: "2. Distributor (Transit)", to: "/dashboards/distributor", role: UserRole.DISTRIBUTOR, icon: Truck },
+    { label: "3. Retailer (FPS Store)", to: "/dashboards/retailer", role: UserRole.RETAILER, icon: Store },
+    { label: "4. PDS Hub & GAT Review", to: "/pds", role: UserRole.WAREHOUSE, icon: Boxes },
+    { label: "5. Consumer (QR Verify)", to: "/dashboards/consumer", role: UserRole.CONSUMER, icon: UserCheck },
+    { label: "6. Admin Oversight", to: "/dashboards/admin", role: UserRole.ADMIN, icon: ShieldAlert },
+  ];
+
+  const workflowSteps = [
+    { step: 1, title: "Farmer / Mandi", desc: "Register Lot & QR", to: "/dashboards/farmer", role: UserRole.FARMER },
+    { step: 2, title: "Distributor", desc: "Dispatch & Transit", to: "/dashboards/distributor", role: UserRole.DISTRIBUTOR },
+    { step: 3, title: "Retailer (FPS)", desc: "Receive & Distribute", to: "/dashboards/retailer", role: UserRole.RETAILER },
+    { step: 4, title: "PDS & GAT Hub", desc: "Reconcile & Audit", to: "/pds", role: UserRole.WAREHOUSE },
+    { step: 5, title: "Consumer", desc: "Public QR Verify", to: "/dashboards/consumer", role: UserRole.CONSUMER },
   ];
 
   const initials = user?.email?.slice(0, 1).toUpperCase() || "H";
@@ -97,13 +104,14 @@ export function DashboardFrame({ children }: { children: React.ReactNode }) {
           </Select>
         </div>
 
-        <div className="hl-workspace-label">ROLE WORKSPACES</div>
+        <div className="hl-workspace-label">SUPPLY CHAIN WORKFLOW</div>
         <nav aria-label="Workspace navigation" className="hl-workspace-nav">
-          {links.map(({ label, to, icon: Icon }) => (
+          {links.map(({ label, to, role, icon: Icon }) => (
             <Link 
               className={location.pathname === to ? "active" : ""} 
               key={label} 
               to={to}
+              onClick={() => { if (userRole !== role) switchRole(role).catch(() => {}); }}
             >
               <Icon size={16} />
               <span>{label}</span>
@@ -127,7 +135,7 @@ export function DashboardFrame({ children }: { children: React.ReactNode }) {
           <span>{initials}</span>
           <div>
             <strong>{user?.email?.split("@")[0] || "Your account"}</strong>
-            <small>{String(userRole || "member").replaceAll("_", " ").toLowerCase()}</small>
+            <small>{String(userRole || "member").replace(/_/g, " ").toLowerCase()}</small>
           </div>
           <CircleUserRound size={17} />
         </div>
@@ -138,7 +146,7 @@ export function DashboardFrame({ children }: { children: React.ReactNode }) {
           <div>
             <span>HARVESTLINK</span>
             <b>/</b>
-            <strong>{String(userRole || "workspace").replaceAll("_", " ").toLowerCase()}</strong>
+            <strong>{String(userRole || "workspace").replace(/_/g, " ").toLowerCase()}</strong>
           </div>
           <div className="hl-top-profile">
             <span className="hl-online-mark" />
@@ -147,7 +155,45 @@ export function DashboardFrame({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <div className="hl-workspace-content">{children}</div>
+        <div className="hl-workspace-content">
+          {/* Interactive 5-Step Workflow Stepper for Demo Clarity */}
+          <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-900">
+                HarvestLink End-to-End PDS Workflow
+              </span>
+              <span className="text-[11px] text-emerald-700 font-medium">
+                Click any stage to switch role &amp; inspect that step
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {workflowSteps.map((s) => {
+                const isActive = location.pathname === s.to;
+                return (
+                  <button
+                    key={s.step}
+                    type="button"
+                    onClick={() => handleRoleChange(s.role)}
+                    className={`text-left rounded-lg px-3 py-2 border transition-all ${
+                      isActive
+                        ? "bg-emerald-700 text-white border-emerald-800 shadow-sm"
+                        : "bg-white text-slate-700 border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50"
+                    }`}
+                  >
+                    <div className="text-[11px] font-bold">
+                      Step {s.step}: {s.title}
+                    </div>
+                    <div className={`text-[10px] ${isActive ? "text-emerald-100" : "text-slate-500"}`}>
+                      {s.desc}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {children}
+        </div>
       </div>
     </div>
   );

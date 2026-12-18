@@ -1,0 +1,7 @@
+\contentsline {section}{\numberline {1}Overview of Datasets in the HarvestLink Repository}{2}{section.1}%
+\contentsline {section}{\numberline {2}Feature-by-Feature Specification}{2}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Facility Nodes (\texttt {nodes.csv} --- 60 Rows, 5 Columns)}{2}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Custody-Transfer Edges (\texttt {edges.csv} --- 5,940 Rows, 27 Columns)}{2}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Node-Period Stock Snapshots (\texttt {node\_period\_snapshots.csv} --- 10,800 Rows, 15 Columns)}{4}{subsection.2.3}%
+\contentsline {section}{\numberline {3}Label Taxonomy and Synthetic Attack Families}{4}{section.3}%
+\contentsline {section}{\numberline {4}How Each Feature & Label Flows Through the Pipeline}{5}{section.4}%

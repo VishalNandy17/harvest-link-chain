@@ -1,0 +1,38 @@
+{
+  "dataset_name": "HarvestLink Audit-Calibrated Multi-Hop Synthetic PDS Graph Dataset",
+  "seed": 42,
+  "calibration_source": "Report of the Comptroller and Auditor General of India on Performance Audit of Supply Chain Management of Public Distribution System, Government of Karnataka",
+  "calibration_report_no": "5 of 2024",
+  "calibration_pdf_sha256": "EC60F316A6EB8255C609A326C65B2B77B25302DE759C7C4158E8B16F275D2C80",
+  "num_nodes": 60,
+  "num_edges": 5940,
+  "num_node_period_snapshots": 10800,
+  "num_periods_days": 180,
+  "chronological_splits": {
+    "train_days": "1-108",
+    "val_days": "109-144",
+    "test_days": "145-180",
+    "edge_counts": {
+      "train": 3564,
+      "val": 1188,
+      "test": 1188
+    }
+  },
+  "anomaly_rate": 0.1168,
+  "attack_family_counts": {
+    "A1": 50,
+    "A2": 56,
+    "A3": 91,
+    "A4": 59,
+    "A5": 70,
+    "A6": 54,
+    "A7": 295,
+    "A8": 19,
+    "NORMAL": 5246
+  },
+  "tolerances": {
+    "tau_abs_kg": 5.0,
+    "rho_rel": 0.01
+  },
+  "is_synthetic_labels": true
+}

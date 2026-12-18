@@ -1,0 +1,48 @@
+{
+  "source": {
+    "title": "Report of the Comptroller and Auditor General of India on Performance Audit of Supply Chain Management of Public Distribution System, Government of Karnataka",
+    "report_number": "5 of 2024",
+    "coverage": "For the year ended March 2022; case study JPV dated 2022-09-03",
+    "official_url": "https://cag.gov.in/uploads/download_audit_report/2023/Public-Distribution-System-Report-5-English-0675bfdfa295c34.77186163.pdf",
+    "downloaded_file": "data/real_fci_raw/CAG_Karnataka_PDS_Supply_Chain_Audit_Report_2024_verified.pdf",
+    "sha256": "EC60F316A6EB8255C609A326C65B2B77B25302DE759C7C4158E8B16F275D2C80",
+    "downloaded_on": "2026-12-16",
+    "observations_csv": "data/calibration/cag_karnataka_pds_audit_observations.csv"
+  },
+  "calibration_points": {
+    "audited_bag_weight_accounting_discrepancy_pct_of_gross": {
+      "values_by_commodity": {
+        "Jowar": 1.0878,
+        "Ragi": 0.9966,
+        "Wheat": 0.9156
+      },
+      "range_pct": [0.9156, 1.0878],
+      "median_pct": 0.9966,
+      "interpretation": "Reported gross-to-net bag-weight/accounting discrepancies. Use as an audit-informed accounting discrepancy or confounder scenario, not as benign measurement noise and not as a confirmed fraud label."
+    },
+    "audited_fps_physical_shortage_case_pct_of_expected_stock": {
+      "combined": 18.9294,
+      "rice": 16.1412,
+      "ragi": 21.8339,
+      "interpretation": "One joint physical verification case. Use as a high-severity scenario anchor, not as a fitted population distribution. The report records later recoupment/replacement; it does not establish a final fraud adjudication."
+    },
+    "audited_sample_aggregate": {
+      "shortage_fps_count": 21,
+      "shortage_qtl": 870.75,
+      "shortage_amount_inr": 2634925.68,
+      "excess_fps_count": 24,
+      "excess_qtl": 560.60,
+      "excess_amount_inr": 1686324.09,
+      "interpretation": "CAG joint physical verification sample aggregate. Sampling frame/prevalence is not suitable for estimating population anomaly prevalence."
+    }
+  },
+  "not_calibrated": [
+    "Normal shipment measurement-noise distribution",
+    "Transit duration or route distribution",
+    "Handover evidence completeness distribution",
+    "Population anomaly prevalence",
+    "Fraud-confirmed training labels",
+    "FCI depot-level stock time series"
+  ],
+  "claim_boundary": "This is audit-informed scenario calibration from real CAG observations. It is not calibration against raw FCI depot stock data and does not validate model performance on real shipments."
+}
