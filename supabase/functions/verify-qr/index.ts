@@ -16,17 +16,25 @@ serve(async (req) => {
   try {
     const { qrCode } = await req.json();
 
-    // Normalize and attempt to extract batch id from new URLs like /b/:id/:unique
-    let batchId: number | null = null;
+    // Extract /b/:id/:unique or /lot/:lotId segments
+    let segment1: string | null = null;
+    let uniqueToken: string | null = null;
     try {
       const url = new URL(qrCode);
       const parts = url.pathname.split('/').filter(Boolean);
       const idx = parts.indexOf('b');
-      if (idx >= 0 && parts[idx + 1]) {
-        const parsed = parseInt(parts[idx + 1]);
-        if (!Number.isNaN(parsed)) batchId = parsed;
+      if (idx >= 0) {
+        segment1 = parts[idx + 1] || null;
+        uniqueToken = parts[idx + 2] || null;
+      } else if (parts.length > 0) {
+        uniqueToken = parts[parts.length - 1] || null;
       }
-    } catch (_) {}
+    } catch (_) {
+      uniqueToken = String(qrCode || '').trim() || null;
+    }
+
+    const isUuid = (v: string | null) =>
+      Boolean(v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v));
 
     // Initialize Supabase client
     const supabase = createClient(
@@ -34,49 +42,77 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    // Get batch information with full supply chain data
-    const baseSelect = supabase
-      .from('batches')
-      .select(`
+    const batchSelect = `
+      *,
+      crops:crop_id (
         *,
-        crops:crop_id (
-          *,
-          farmer:farmer_id (
-            id,
-            first_name,
-            last_name,
-            phone,
-            location
-          )
-        ),
-        transactions (
-          *,
-          buyer:buyer_id (
-            id,
-            first_name,
-            last_name,
-            role
-          ),
-          seller:seller_id (
-            id,
-            first_name,
-            last_name
-          )
-        ),
-        blockchain_records (
-          *
+        farmer:farmer_id (
+          id,
+          first_name,
+          last_name,
+          phone
         )
-      `)
-    
-    const { data: batchById } = batchId
-      ? await baseSelect.eq('id', batchId).maybeSingle()
-      : { data: null } as any;
-    
-    const { data: batchByQr } = !batchById
-      ? await baseSelect.eq('qr_code', qrCode).maybeSingle()
-      : { data: null } as any;
-    
-    const batch = batchById || batchByQr;
+      ),
+      transactions (
+        *,
+        buyer:buyer_id (
+          id,
+          first_name,
+          last_name,
+          role
+        ),
+        seller:seller_id (
+          id,
+          first_name,
+          last_name
+        )
+      ),
+      blockchain_records (
+        *
+      )
+    `;
+
+    let batch: any = null;
+
+    if (isUuid(uniqueToken)) {
+      const { data } = await supabase.from('batches').select(batchSelect).eq('id', uniqueToken!).maybeSingle();
+      batch = data;
+    }
+    if (!batch && isUuid(segment1)) {
+      const { data } = await supabase.from('batches').select(batchSelect).eq('id', segment1!).maybeSingle();
+      batch = data;
+    }
+    if (!batch && qrCode) {
+      const { data } = await supabase.from('batches').select(batchSelect).eq('qr_code', qrCode).maybeSingle();
+      batch = data;
+    }
+    if (!batch && uniqueToken) {
+      const { data } = await supabase
+        .from('batches')
+        .select(batchSelect)
+        .ilike('qr_code', `%${uniqueToken}%`)
+        .limit(1)
+        .maybeSingle();
+      batch = data;
+    }
+    if (!batch && isUuid(uniqueToken)) {
+      const { data } = await supabase
+        .from('batches')
+        .select(batchSelect)
+        .eq('crop_id', uniqueToken!)
+        .limit(1)
+        .maybeSingle();
+      batch = data;
+    }
+    if (!batch && segment1) {
+      const { data } = await supabase
+        .from('batches')
+        .select(batchSelect)
+        .eq('batch_id', segment1)
+        .limit(1)
+        .maybeSingle();
+      batch = data;
+    }
 
     if (!batch) {
       return new Response(
@@ -204,21 +240,24 @@ serve(async (req) => {
       success: true,
       batch: {
         id: batch.id,
-        batchNumber: batch.batch_number,
+        batchNumber: batch.batch_number || batch.batch_id || String(batch.id),
         qrCode: batch.qr_code,
         status: batch.status
       },
       product: {
-        name: batch?.crops?.name || 'Unknown',
-        quantity: `${batch.quantity} ${batch.unit}`,
-        pricePerUnit: `₹${batch.price_per_unit}`,
+        name: batch?.crops?.name || batch?.product_name || 'Unknown',
+        quantity: `${batch.quantity ?? batch.quantity_kg ?? 0} ${batch.unit || 'kg'}`,
+        pricePerUnit: `₹${batch.price_per_unit ?? batch.price_per_kg ?? 0}`,
         description: batch?.crops?.description || '',
         harvestDate: batch?.crops?.harvest_date || null,
         certifications: (batch?.crops?.certifications as any) || []
       },
       farmer: {
-        name: 'Verified producer',
-        location: batch?.crops?.region || 'Region not disclosed',
+        id: batch?.crops?.farmer?.id || batch.farmer_id || '—',
+        name: batch?.crops?.farmer
+          ? `${batch.crops.farmer.first_name || ''} ${batch.crops.farmer.last_name || ''}`.trim() || 'Verified producer'
+          : 'Verified producer',
+        location: batch?.crops?.location || batch?.crops?.region || batch?.location || 'Region not disclosed',
         contact: ''
       },
       verification: {
