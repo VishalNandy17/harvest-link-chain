@@ -53,6 +53,18 @@ const PDSOperations = () => {
   const [childLotId, setChildLotId] = useState('');
   const [childQr, setChildQr] = useState('');
   const [showChildQr, setShowChildQr] = useState(false);
+  const [walletAddress, setWalletAddress] = useState<string | null>(null);
+
+  useEffect(() => {
+    const eth = (window as any)?.ethereum;
+    if (!eth?.request) return;
+    eth.request({ method: 'eth_accounts' })
+      .then((accounts: string[]) => setWalletAddress(accounts?.[0] || null))
+      .catch(() => setWalletAddress(null));
+    const onAcc = (accounts: string[]) => setWalletAddress(accounts?.[0] || null);
+    eth.on?.('accountsChanged', onAcc);
+    return () => eth.removeListener?.('accountsChanged', onAcc);
+  }, []);
 
   const loadRoleRequests = async () => {
     const { data, error } = await supabase.functions.invoke('role-requests', { body: {} });
@@ -141,6 +153,9 @@ const PDSOperations = () => {
         <div className="flex flex-wrap items-center gap-2">
           <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white">On-Chain (MetaMask / Sepolia)</Badge>
           <span className="text-muted-foreground">Custody, Warehouse, Allocation, Redemption, Verify/Recall — write verified state to Ethereum.</span>
+          <Badge variant="outline" className={walletAddress ? 'border-emerald-600 text-emerald-700' : 'border-rose-400 text-rose-700 bg-rose-50'}>
+            {walletAddress ? `Wallet: ${walletAddress.slice(0, 6)}…${walletAddress.slice(-4)}` : 'No MetaMask Connected (Off-Chain Tabs Ready)'}
+          </Badge>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline" className="border-amber-500 text-amber-700 bg-amber-50">Off-Chain (Control Loop &amp; DB)</Badge>

@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -17,17 +18,18 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
-import QRDetails from "./pages/QRDetails";
-import PDSOperations from "./pages/PDSOperations";
-import PDSLotDetails from "./pages/PDSLotDetails";
-import LiveTracking from "./pages/LiveTracking";
 
-// Role-specific dashboards
-import FarmerDashboard from "@/pages/dashboards/FarmerDashboard";
-import DistributorDashboard from "@/pages/dashboards/DistributorDashboard";
-import RetailerDashboard from "@/pages/dashboards/RetailerDashboard";
-import ConsumerDashboard from "@/pages/dashboards/ConsumerDashboard";
-import AdminDashboard from "@/pages/dashboards/AdminDashboard";
+const QRDetails = lazy(() => import("./pages/QRDetails"));
+const PDSOperations = lazy(() => import("./pages/PDSOperations"));
+const PDSLotDetails = lazy(() => import("./pages/PDSLotDetails"));
+const LiveTracking = lazy(() => import("./pages/LiveTracking"));
+
+// Role-specific dashboards (code-split)
+const FarmerDashboard = lazy(() => import("@/pages/dashboards/FarmerDashboard"));
+const DistributorDashboard = lazy(() => import("@/pages/dashboards/DistributorDashboard"));
+const RetailerDashboard = lazy(() => import("@/pages/dashboards/RetailerDashboard"));
+const ConsumerDashboard = lazy(() => import("@/pages/dashboards/ConsumerDashboard"));
+const AdminDashboard = lazy(() => import("@/pages/dashboards/AdminDashboard"));
 
 const queryClient = new QueryClient();
 
@@ -38,6 +40,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
+          <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading HarvestLink module…</div>}>
           <Routes>
             {/* Public routes */}
             <Route path="/" element={<Index />} />
@@ -97,6 +100,7 @@ const App = () => (
             {/* Catch-all route */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
           <PWAInstallPrompt />
         </AuthProvider>
       </BrowserRouter>

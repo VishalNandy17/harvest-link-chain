@@ -23,6 +23,46 @@ export const GatAnalyticsTab: React.FC = () => {
   const [selectedPrediction, setSelectedPrediction] = useState<AnomalyPrediction | null>(null);
   const [decisionThreshold, setDecisionThreshold] = useState<number>(0.55);
   const [dataSource, setDataSource] = useState<'live' | 'synthetic'>('live');
+  const [inferenceEngine, setInferenceEngine] = useState<'pytorch' | 'heuristic'>('heuristic');
+
+  const applyPyTorchIfAvailable = async (
+    targetNodes: SupplyChainNode[],
+    targetEdges: SupplyChainEdge[],
+    fallbackPreds: AnomalyPrediction[]
+  ) => {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 1200);
+      const res = await fetch('http://127.0.0.1:8008/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nodes: targetNodes,
+          edges: targetEdges,
+          threshold: decisionThreshold,
+        }),
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('GAT server error');
+      const json = await res.json();
+      const map = new Map<string, { anomalyProbability: number; decision: 'REJECT' | 'REVIEW' | 'ACCEPT' }>();
+      for (const item of json.predictions || []) {
+        map.set(item.transferId, item);
+      }
+      const merged = fallbackPreds.map((p) => {
+        const hit = map.get(p.transferId);
+        return hit
+          ? { ...p, anomalyProbability: hit.anomalyProbability, decision: hit.decision }
+          : p;
+      });
+      setPredictions(merged);
+      setInferenceEngine('pytorch');
+      if (merged.length > 0) setSelectedPrediction(merged[0]);
+    } catch {
+      setInferenceEngine('heuristic');
+    }
+  };
 
   const loadData = () => {
     if (dataSource === 'live') {
@@ -87,6 +127,7 @@ export const GatAnalyticsTab: React.FC = () => {
       setPredictions(preds);
       setBenchmarks(evaluateModelBaselines(liveEdges, liveNodes));
       if (preds.length > 0) setSelectedPrediction(preds[0]);
+      void applyPyTorchIfAvailable(liveNodes, liveEdges, preds);
       return;
     }
 
@@ -103,6 +144,7 @@ export const GatAnalyticsTab: React.FC = () => {
     if (preds.length > 0) {
       setSelectedPrediction(preds[0]);
     }
+    void applyPyTorchIfAvailable(data.nodes, data.edges, preds);
   };
 
   useEffect(() => {
@@ -125,6 +167,12 @@ export const GatAnalyticsTab: React.FC = () => {
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <Badge
+                variant={inferenceEngine === 'pytorch' ? 'default' : 'outline'}
+                className={inferenceEngine === 'pytorch' ? 'bg-indigo-600 text-white' : 'text-muted-foreground'}
+              >
+                {inferenceEngine === 'pytorch' ? 'PyTorch Checkpoint (:8008)' : 'Browser Heuristic Fallback'}
+              </Badge>
               <Button
                 size="sm"
                 variant={dataSource === 'live' ? 'default' : 'outline'}
